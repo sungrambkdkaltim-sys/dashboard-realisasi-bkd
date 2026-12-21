@@ -1,2004 +1,1628 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Realisasi Anggaran BKD 2026</title>
+  <script>
+    const q = new URLSearchParams(location.search);
+    if (['tab', 'bulan', 'tahun', 'kondisi'].some(k => q.has(k))) {
+      location.replace('dashboard.html' + location.search + location.hash);
+    }
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realisasi Anggaran 2026 — BKD Provinsi Kalimantan Timur</title>
+  <meta name="description" content="Landing page resmi Dashboard Realisasi Anggaran TA 2026 Badan Kepegawaian Daerah Provinsi Kalimantan Timur terintegrasi SIPD Kemendagri dan Google Sheets." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:title" content="Realisasi Anggaran 2026 — BKD Provinsi Kalimantan Timur" />
+  <meta property="og:url" content="https://sungrambkdkaltim-sys.github.io/dashboard-realisasi-bkd/" />
+  <meta property="og:image" content="https://sungrambkdkaltim-sys.github.io/dashboard-realisasi-bkd/logo-bkd.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EEF2FF;
+      --bg-dark-panel: #0F172A;
+      --bg-dark-card: #1E293B;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --text-on-dark: #F8FAFC;
+      --text-muted-dark: #94A3B8;
+      --accent-primary: #1E3A8A;
+      --accent-secondary: #2563EB;
+      --status-emerald: #10B981;
+      --status-emerald-dark: #047857;
+      --status-amber: #F59E0B;
+      --status-amber-dark: #B45309;
+      --status-rose: #E11D48;
+      --status-rose-dark: #BE123C;
+      --border-subtle: #E2E8F0;
+      --border-dark: #334155;
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+      --container: 1200px;
+    }
 
-    <!-- FIX A3: meta description & Open Graph, supaya link dashboard tampil rapi saat dibagikan
-         (WhatsApp, Telegram, dll) — bukan cuma URL polos. Ganti og:url kalau domain berubah,
-         dan tambahkan og:image sendiri kalau punya logo/screenshot BKD yang representatif. -->
-    <meta name="description" content="Dashboard realisasi anggaran Badan Kepegawaian Daerah Provinsi Kalimantan Timur tahun 2026 — pantau pagu, realisasi, sisa anggaran, dan rincian LRA bulanan secara real-time.">
-    <meta property="og:type" content="website">
-    <meta property="og:locale" content="id_ID">
-    <meta property="og:title" content="Dashboard Realisasi Anggaran BKD 2026">
-    <meta property="og:description" content="Pantau realisasi anggaran BKD Provinsi Kalimantan Timur tahun 2026 — pagu, realisasi, sisa anggaran, dan rincian LRA bulanan.">
-    <meta property="og:url" content="https://sungrambkdkaltim-sys.github.io/dashboard-realisasi-bkd/">
-    <!-- Logo BKD sebagai thumbnail saat link dibagikan. Ukuran file saat ini 5.2MB — sebaiknya
-         dikompres (mis. via tinypng.com) supaya preview link tidak lambat dimuat. -->
-    <meta property="og:image" content="https://sungrambkdkaltim-sys.github.io/dashboard-realisasi-bkd/logo-bkd.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://sungrambkdkaltim-sys.github.io/dashboard-realisasi-bkd/logo-bkd.png">
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- FIX #3: SheetJS untuk export tabel LRA ke file Excel -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <!-- FIX X: ExcelJS khusus untuk "Unduh Excel" LRA bertema (warna/border/format angka). SheetJS tetap dipakai untuk ekspor per-PPTK. -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    html {
+      scroll-behavior: smooth;
+    }
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class', // FIX E: toggle manual via class "dark" di <html>, bukan otomatis ikut OS
-            theme: { extend: { fontFamily: { sans: ['Outfit', 'sans-serif'] }, colors: { primary: '#1e3a8a', secondary: '#3b82f6', accent: '#10b981', bkd: '#0ea5e9', uptd: '#f59e0b' } } }
-        }
-    </script>
-    <style>
-        body { background-color: #f1f5f9; transition: background-color 0.2s ease, color 0.2s ease; }
-        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.4); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); transition: all 0.3s ease; }
-        .fade-in { animation: fadeIn 0.6s ease-out forwards; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
-        .tab-btn { transition: all 0.3s ease; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
 
-        /* FIX E: MODE GELAP (DASAR) — override langsung ke kelas Tailwind yang sudah dipakai
-           di seluruh halaman, jadi tidak perlu tambah "dark:" satu-satu di ratusan elemen.
-           Cakupan: kerangka halaman (body, kartu, teks, border, input) DAN semua badge/kartu/kode-warna
-           pastel (PA/KPA, baris tabel LRA, banner rekonsiliasi & anomali) — supaya tetap kontras
-           jelas di atas background gelap, bukan cuma warna solid Tailwind mentah yang jadi pudar. */
-        html.dark body { background-color: #0f172a; color: #e2e8f0; }
-        html.dark .glass-card { background: rgba(30, 41, 59, 0.95); border-color: rgba(51, 65, 85, 0.6); }
-        html.dark .bg-slate-50 { background-color: #1e293b !important; }
-        html.dark .bg-white { background-color: #1e293b !important; }
-        html.dark .text-slate-800 { color: #f1f5f9 !important; }
-        html.dark .text-slate-700 { color: #e2e8f0 !important; }
-        html.dark .text-slate-600 { color: #cbd5e1 !important; }
-        html.dark .text-slate-500 { color: #94a3b8 !important; }
-        html.dark .text-slate-400 { color: #64748b !important; }
-        html.dark .border-slate-300, html.dark .border-slate-400, html.dark .border-gray-100, html.dark .border-slate-200 { border-color: #334155 !important; }
-        html.dark select, html.dark input[type="text"] { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
-        html.dark .bg-slate-100 { background-color: #1e293b !important; }
-        html.dark ::placeholder { color: #64748b; }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
-        /* FIX G: badge/kartu/baris pastel per warna — background jadi tint transparan gelap,
-           teks jadi 1-2 tingkat lebih terang supaya tetap kontras di atas background gelap. */
-        html.dark .bg-indigo-50\/50, html.dark .bg-indigo-100 { background-color: rgba(99,102,241,0.16) !important; }
-        html.dark .border-indigo-100, html.dark .border-indigo-200 { border-color: rgba(99,102,241,0.35) !important; }
-        html.dark .text-indigo-600, html.dark .text-indigo-700, html.dark .text-indigo-800 { color: #a5b4fc !important; }
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
 
-        html.dark .bg-teal-50\/50, html.dark .bg-teal-100 { background-color: rgba(20,184,166,0.16) !important; }
-        html.dark .border-teal-100 { border-color: rgba(20,184,166,0.35) !important; }
-        html.dark .text-teal-600, html.dark .text-teal-700 { color: #5eead4 !important; }
+    /* ========== Section 1: Navbar ========== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
 
-        html.dark .bg-pink-50\/50, html.dark .bg-pink-100 { background-color: rgba(236,72,153,0.16) !important; }
-        html.dark .border-pink-100 { border-color: rgba(236,72,153,0.35) !important; }
-        html.dark .text-pink-600, html.dark .text-pink-700 { color: #f9a8d4 !important; }
+    .navbar-inner {
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
 
-        html.dark .bg-amber-50\/50, html.dark .bg-amber-50, html.dark .bg-amber-100 { background-color: rgba(245,158,11,0.16) !important; }
-        html.dark .border-amber-100, html.dark .border-amber-200 { border-color: rgba(245,158,11,0.35) !important; }
-        html.dark .text-amber-500, html.dark .text-amber-600, html.dark .text-amber-700 { color: #fcd34d !important; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
 
-        html.dark .bg-orange-100 { background-color: rgba(249,115,22,0.18) !important; }
-        html.dark .bg-orange-50 { background-color: rgba(249,115,22,0.1) !important; }
+    .brand-logo {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
 
-        html.dark .bg-cyan-50, html.dark .bg-cyan-100 { background-color: rgba(6,182,212,0.16) !important; }
-        html.dark .border-cyan-200 { border-color: rgba(6,182,212,0.35) !important; }
-        html.dark .text-cyan-500, html.dark .text-cyan-800 { color: #67e8f9 !important; }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
 
-        html.dark .bg-emerald-50, html.dark .bg-emerald-100 { background-color: rgba(16,185,129,0.16) !important; }
-        html.dark .border-emerald-200 { border-color: rgba(16,185,129,0.35) !important; }
-        html.dark .text-emerald-500, html.dark .text-emerald-600, html.dark .text-emerald-700 { color: #6ee7b7 !important; }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
 
-        html.dark .bg-rose-50, html.dark .bg-rose-100 { background-color: rgba(244,63,94,0.16) !important; }
-        html.dark .border-rose-200 { border-color: rgba(244,63,94,0.35) !important; }
-        html.dark .text-rose-400, html.dark .text-rose-500, html.dark .text-rose-600, html.dark .text-rose-700 { color: #fda4af !important; }
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--text-secondary);
+    }
 
-        html.dark .bg-gray-200 { background-color: #334155 !important; }
-        html.dark .bg-\[\#e5f5e0\] { background-color: rgba(16,185,129,0.16) !important; }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      list-style: none;
+    }
 
-        /* FIX H: header kolom tabel (bg-blue-200) & icon box kartu (bg-blue-100) terlewat sebelumnya —
-           teks jadi nyaris tak terlihat karena background tetap terang sementara warna teks sudah
-           dipaksa terang juga oleh override text-slate-800 di atas. */
-        html.dark .bg-blue-200 { background-color: rgba(59,130,246,0.35) !important; }
-        html.dark .bg-blue-100 { background-color: rgba(59,130,246,0.18) !important; }
-        html.dark .text-blue-600 { color: #93c5fd !important; }
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: color 0.18s ease;
+    }
 
-        /* Tombol solid (Excel/Cetak/dsb.) sudah kontras sejak awal, sengaja tidak diubah */
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
 
-        /* ATURAN CETAK (PRINT CSS) */
-        @media print {
-            body * { visibility: hidden; }
-            /* FIX D: dua kemungkinan target cetak — tabel bulanan ATAU rincian PA/KPA.
-               Aman ditulis dua-duanya sekaligus: yang sedang tidak aktif (class "hidden",
-               display:none) tetap tidak akan tercetak walau visibility di-override di sini,
-               karena display:none selalu menang atas visibility. */
-            #tab-tabel, #tab-tabel *,
-            #pakpa-detail-section, #pakpa-detail-section * { visibility: visible; }
-            #tab-tabel, #pakpa-detail-section { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: none; padding: 0; margin: 0; }
-            .no-print { display: none !important; }
-            @page { size: landscape; margin: 10mm; }
-            table { border-collapse: collapse; width: 100%; font-size: 11px; }
-            th, td { border: 1px solid #000 !important; padding: 4px !important; }
-            /* FIX S: "jangan terpotong" HANYA untuk blok Sub Kegiatan (pendek, wajar dijaga utuh).
-               Blok PPTK/Kegiatan sengaja TIDAK diberi aturan ini — kalau dipaksa utuh padahal
-               isinya panjang (banyak Kegiatan/Sub Kegiatan di dalamnya), browser malah mendorongnya
-               ke halaman baru lalu tetap kepotong juga, hasilnya banyak ruang kosong terbuang
-               (persis yang terjadi sebelumnya: judul PPTK sendirian di halaman, isinya baru
-               lanjut di halaman berikutnya). */
-            #pakpa-detail-section .subkegiatan-block { break-inside: avoid; page-break-inside: avoid; }
-            /* Baris tabel juga jangan sampai kepotong di tengah antar halaman */
-            #pakpa-detail-section tr { break-inside: avoid; page-break-inside: avoid; }
-            /* Judul (PPTK/Kegiatan/Sub Kegiatan) jangan jadi baris terakhir sendirian di ujung
-               halaman — usahakan minimal ikut pindah bareng sedikit isi di bawahnya */
-            #pakpa-detail-section summary { break-after: avoid-page; page-break-after: avoid; }
-            /* Memaksa warna background Excel agar ikut tercetak */
-            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        }
-    </style>
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: var(--radius-pill);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent-primary);
+      color: #FFFFFF;
+      padding: 11px 22px;
+    }
+
+    .btn-primary:hover {
+      background: #172E6E;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(30, 58, 138, 0.25);
+    }
+
+    .btn-lg {
+      font-size: 15px;
+      padding: 14px 28px;
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid #CBD5E1;
+      padding: 14px 26px;
+      font-size: 15px;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-secondary);
+      color: var(--accent-primary);
+      transform: translateY(-1px);
+    }
+
+    .btn-white {
+      background: #FFFFFF;
+      color: var(--accent-primary);
+      font-weight: 700;
+      padding: 14px 28px;
+      font-size: 15px;
+    }
+
+    .btn-white:hover {
+      background: #F1F5F9;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+    }
+
+    /* ========== Section 2: Hero Split ========== */
+    .hero {
+      padding: 68px 0 76px;
+      background: var(--bg-canvas);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 584px);
+      align-items: center;
+      gap: 56px;
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 22px;
+    }
+
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      border: 1px solid #C7D2FE;
+      color: var(--accent-primary);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--status-emerald);
+      flex-shrink: 0;
+    }
+
+    .hero-title {
+      font-size: clamp(32px, 4vw, 46px);
+      font-weight: 700;
+      line-height: 1.17;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .hero-sub {
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      max-width: 540px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+      padding-top: 12px;
+    }
+
+    .trust-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .trust-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .trust-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .trust-divider {
+      width: 1px;
+      height: 34px;
+      background: var(--border-subtle);
+    }
+
+    /* Dark Dashboard Mockup */
+    .mockup {
+      background: var(--bg-dark-panel);
+      border: 1px solid var(--border-dark);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+    }
+
+    .mockup-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: linear-gradient(90deg, #1E3A8A 0%, #2563EB 100%);
+    }
+
+    .mockup-top-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .win-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .win-dot.red { background: #F87171; }
+    .win-dot.amber { background: #FBBF24; }
+    .win-dot.green { background: #34D399; }
+
+    .mockup-title {
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+
+    .mockup-inst-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.16);
+      color: #E0E7FF;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .mockup-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mockup-subheader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .mockup-sec-title {
+      color: var(--text-on-dark);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: #065F46;
+      color: #A7F3D0;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .live-pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10B981;
+    }
+
+    .mockup-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .mockup-kpi {
+      background: var(--bg-dark-card);
+      border: 1px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mockup-kpi-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-muted-dark);
+    }
+
+    .mockup-kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .mockup-kpi-val.blue { color: #60A5FA; }
+    .mockup-kpi-val.emerald { color: #34D399; }
+    .mockup-kpi-val.rose { color: #FB7185; }
+    .mockup-kpi-val.amber { color: #FBBF24; }
+
+    .mockup-kpi-exact {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .mini-track {
+      height: 6px;
+      width: 100%;
+      border-radius: var(--radius-pill);
+      background: #334155;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .mini-fill {
+      height: 100%;
+      width: 89.24%;
+      border-radius: var(--radius-pill);
+      background: var(--status-amber);
+    }
+
+    .mockup-chart {
+      background: var(--bg-dark-card);
+      border: 1px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mockup-chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #E2E8F0;
+    }
+
+    .mockup-chart-unit {
+      color: #34D399;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .chart-bars {
+      height: 124px;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      align-items: end;
+      gap: 8px;
+    }
+
+    .chart-bar-wrap {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chart-bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      background: #10B981;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .chart-bar.early { background: #059669; }
+    .chart-bar.peak { background: #34D399; }
+
+    .chart-bar-wrap:hover .chart-bar {
+      transform: scaleY(1.04);
+      transform-origin: bottom;
+      filter: brightness(1.12);
+    }
+
+    .chart-month {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .chart-month.active {
+      color: #34D399;
+      font-weight: 600;
+    }
+
+    /* ========== Section 3: Executive KPI Strip ========== */
+    .section-surface {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .kpi-section {
+      padding: 56px 0 64px;
+    }
+
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-secondary);
+    }
+
+    .section-title {
+      font-size: clamp(26px, 3vw, 34px);
+      font-weight: 700;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .kpi-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .period-pill {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      background: #F1F5F9;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .kpi-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tag-pill {
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .tag-blue { background: #DBEAFE; color: #1D4ED8; }
+    .tag-emerald { background: #D1FAE5; color: #047857; }
+    .tag-rose { background: #FFE4E6; color: #BE123C; }
+    .tag-amber { background: #FEF3C7; color: #B45309; }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot-blue { background: #3B82F6; }
+    .dot-emerald { background: #10B981; }
+    .dot-rose { background: #E11D48; }
+    .dot-amber { background: #F59E0B; }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
+
+    .kpi-value.emerald { color: var(--status-emerald-dark); }
+    .kpi-value.rose { color: var(--status-rose-dark); }
+    .kpi-value.big { font-size: 26px; }
+
+    .kpi-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      height: 8px;
+      width: 100%;
+      border-radius: var(--radius-pill);
+      background: #F1F5F9;
+      overflow: hidden;
+    }
+
+    .progress-fill-amber {
+      height: 100%;
+      width: 89.24%;
+      border-radius: var(--radius-pill);
+      background: var(--status-amber);
+    }
+
+    /* ========== Section 4: 6 Modul Analisis ========== */
+    .section-padded {
+      padding: 80px 0;
+    }
+
+    .section-header-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      max-width: 760px;
+      margin: 0 auto 36px;
+    }
+
+    .section-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+      max-width: 680px;
+    }
+
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .module-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .module-card:hover {
+      transform: translateY(-3px);
+      border-color: #BFDBFE;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.06);
+    }
+
+    .module-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .num-1 { background: #DBEAFE; color: #1D4ED8; }
+    .num-2 { background: #D1FAE5; color: #047857; }
+    .num-3 { background: #E0E7FF; color: #4338CA; }
+    .num-4 { background: #CCFBF1; color: #0F766E; }
+    .num-5 { background: #FEF3C7; color: #B45309; }
+    .num-6 { background: #FFE4E6; color: #BE123C; }
+
+    .module-title {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text-primary);
+    }
+
+    .module-desc {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    /* ========== Section 5: Kinerja Unit & PA/KPA ========== */
+    .unit-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 820px;
+      margin-bottom: 36px;
+    }
+
+    .unit-two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .unit-left-card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .unit-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .unit-card-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .unit-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .unit-row-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .unit-name {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .unit-val {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .unit-val.emerald { color: var(--status-emerald-dark); }
+    .unit-val.blue { color: #1D4ED8; }
+    .unit-val.amber { color: var(--status-amber-dark); }
+
+    .unit-track {
+      height: 10px;
+      width: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .unit-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+    }
+
+    .unit-fill.emerald { background: var(--status-emerald); }
+    .unit-fill.blue { background: var(--accent-secondary); }
+    .unit-fill.amber { background: var(--status-amber); }
+
+    .unit-right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .pa-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .pa-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .auth-box {
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border: 1px solid transparent;
+    }
+
+    .auth-pa { background: #EEF2FF; border-color: #C7D2FE; }
+    .auth-kpa1 { background: #F0FDFA; border-color: #99F6E4; }
+    .auth-kpa2 { background: #FAF5FF; border-color: #E9D5FF; }
+    .auth-kpa3 { background: #FFFBEB; border-color: #FDE68A; }
+
+    .auth-tag {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .auth-pa .auth-tag { color: #4338CA; }
+    .auth-kpa1 .auth-tag { color: #0F766E; }
+    .auth-kpa2 .auth-tag { color: #7E22CE; }
+    .auth-kpa3 .auth-tag { color: #B45309; }
+
+    .auth-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .auth-desc {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .prognosis-card {
+      background: var(--bg-dark-panel);
+      border: 1px solid var(--border-dark);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .prognosis-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .prognosis-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-on-dark);
+    }
+
+    .prognosis-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .prog-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prog-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted-dark);
+    }
+
+    .prog-val {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .prog-val.emerald { color: #34D399; }
+    .prog-val.rose { color: #FB7185; }
+
+    .split-bar {
+      height: 10px;
+      width: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--bg-dark-card);
+      overflow: hidden;
+      display: flex;
+      gap: 4px;
+    }
+
+    .split-terserap {
+      width: 94.97%;
+      background: var(--status-emerald);
+    }
+
+    .split-silpa {
+      width: 5.03%;
+      background: var(--status-rose);
+    }
+
+    .prog-footnote {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-muted-dark);
+    }
+
+    /* ========== Section 6: Alur Integrasi Data ========== */
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .flow-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .flow-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fc-1 { background: #1E3A8A; }
+    .fc-2 { background: #2563EB; }
+    .fc-3 { background: #10B981; }
+    .fc-4 { background: #F59E0B; }
+
+    .flow-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .flow-desc {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* ========== Section 7: CTA Banner ========== */
+    .cta-section {
+      background: var(--bg-surface);
+      padding: 64px 0 72px;
+    }
+
+    .cta-banner {
+      border-radius: var(--radius-lg);
+      padding: 56px 48px;
+      background: linear-gradient(135deg, #0F2557 0%, #1E3A8A 55%, #2563EB 100%);
+      box-shadow: 0 18px 40px rgba(30, 58, 138, 0.24);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+    }
+
+    .cta-pill {
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.14);
+      color: #E0E7FF;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+
+    .cta-title {
+      font-size: clamp(26px, 3vw, 34px);
+      font-weight: 700;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      max-width: 740px;
+    }
+
+    .cta-sub {
+      font-size: 16px;
+      color: #CBD5E1;
+      max-width: 680px;
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding-top: 8px;
+    }
+
+    .url-pill {
+      padding: 13px 20px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #E2E8F0;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 0.18s ease;
+    }
+
+    .url-pill:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* ========== Section 8: Footer ========== */
+    .footer {
+      background: var(--bg-dark-panel);
+      padding: 40px 0;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .footer-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .footer-logo-badge {
+      background: #FFFFFF;
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .footer-logo-badge img {
+      height: 38px;
+      width: auto;
+      display: block;
+    }
+
+    .footer-brand {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-on-dark);
+    }
+
+    .footer-sub {
+      font-size: 13px;
+      color: var(--text-muted-dark);
+    }
+
+    .footer-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      text-align: right;
+    }
+
+    .footer-source {
+      font-size: 12px;
+      font-weight: 600;
+      color: #CBD5E1;
+    }
+
+    .footer-source a:hover {
+      text-decoration: underline;
+      color: #FFFFFF;
+    }
+
+    .footer-copy {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ========== Responsive Breakpoints ========== */
+    @media (max-width: 1100px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 40px;
+      }
+      .kpi-grid,
+      .flow-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .modules-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .unit-two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+      }
+      .navbar-inner {
+        height: 72px;
+      }
+      .brand-logo {
+        height: 36px;
+      }
+      .kpi-grid,
+      .modules-grid,
+      .flow-grid,
+      .pa-grid,
+      .prognosis-metrics {
+        grid-template-columns: 1fr;
+      }
+      .trust-divider {
+        display: none;
+      }
+      .cta-banner {
+        padding: 40px 24px;
+      }
+      .footer-right {
+        align-items: flex-start;
+        text-align: left;
+      }
+    }
+  </style>
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+<body>
 
-    <nav class="bg-gradient-to-r from-primary to-secondary text-white shadow-lg relative overflow-hidden no-print">
-        <div class="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center relative z-10">
-            <div class="text-2xl font-bold flex items-center tracking-wide"><div class="bg-white/20 p-2 rounded-lg mr-3 backdrop-blur-sm"><i class="fas fa-chart-pie"></i></div>Realisasi Anggaran <span id="tahun-label">2026</span></div>
-            <div class="flex items-center gap-3">
-                <div class="text-sm font-medium bg-white/20 px-4 py-2 rounded-full hidden sm:block">Badan Kepegawaian Daerah Prov. Kaltim</div>
-                <!-- FIX E: toggle mode gelap/terang -->
-                <button onclick="toggleTheme()" class="bg-white/20 hover:bg-white/30 transition p-2.5 rounded-lg" title="Ganti mode gelap/terang">
-                    <i id="theme-icon" class="fas fa-moon"></i>
-                </button>
-            </div>
+  <!-- Section 1: Navbar -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#" class="brand">
+        <img src="./assets/logo-bkd-kaltim.png" alt="Logo BKD Provinsi Kalimantan Timur" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-title">Realisasi Anggaran 2026</span>
+          <span class="brand-sub">BKD Provinsi Kalimantan Timur</span>
         </div>
-    </nav>
+      </a>
 
-    <div class="max-w-7xl mx-auto px-6 py-8 flex-grow w-full">
-        <!-- Loading State -->
-        <div id="loading" class="flex flex-col justify-center items-center py-20 h-64 no-print">
-            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-secondary mb-4"></div>
-            <p class="text-slate-500 font-medium animate-pulse">Menyinkronkan data dengan Google Sheets...</p>
+      <nav aria-label="Navigasi Utama">
+        <ul class="nav-links">
+          <li><a href="#ringkasan" class="active">Ringkasan</a></li>
+          <li><a href="#modul">6 Modul Analisis</a></li>
+          <li><a href="#kinerja">Kinerja Unit</a></li>
+          <li><a href="#alur">Alur Data</a></li>
+        </ul>
+      </nav>
+
+      <a href="dashboard.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+        Buka Dashboard Live →
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section 2: Hero Split -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-left">
+          <div class="eyebrow-pill">
+            <span class="eyebrow-dot"></span>
+            BKD Provinsi Kalimantan Timur • TA 2026
+          </div>
+
+          <h1 class="hero-title">
+            Pantau Realisasi Anggaran BKD Kaltim Secara Terkini &amp; Akuntabel
+          </h1>
+
+          <p class="hero-sub">
+            Portal pemantauan eksekutif terintegrasi SIPD Kemendagri dan Google Sheets untuk melihat pagu, tren serapan bulanan, Kurva S, kinerja 6 bidang, hingga prognosis SILPA dalam satu layar.
+          </p>
+
+          <div class="hero-actions">
+            <a href="dashboard.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">
+              Buka Dashboard Live →
+            </a>
+            <a href="#modul" class="btn btn-secondary">
+              Jelajahi 6 Modul Analisis
+            </a>
+          </div>
+
+          <div class="trust-strip">
+            <div class="trust-item">
+              <span class="trust-val"><span data-live="baris">310</span> Baris LRA</span>
+              <span class="trust-sub">Dengan cek selisih otomatis</span>
+            </div>
+            <div class="trust-divider" aria-hidden="true"></div>
+            <div class="trust-item">
+              <span class="trust-val">Auto-Refresh Opsional</span>
+              <span class="trust-sub">Sinkron Google Sheets</span>
+            </div>
+            <div class="trust-divider" aria-hidden="true"></div>
+            <div class="trust-item">
+              <span class="trust-val">SIPD Kemendagri</span>
+              <span class="trust-sub">Sumber data resmi</span>
+            </div>
+          </div>
         </div>
 
-        <!-- FIX #1: Error State — tampil kalau fetch ke Apps Script gagal, biar user tidak stuck di spinner -->
-        <div id="error-state" class="hidden flex-col justify-center items-center py-20 h-64 text-center no-print">
-            <div class="bg-rose-100 text-rose-500 w-16 h-16 rounded-full flex items-center justify-center mb-4">
-                <i class="fas fa-triangle-exclamation text-2xl"></i>
+        <!-- Dark-Mode Dashboard Preview Mockup -->
+        <div class="mockup" aria-label="Pratinjau Dashboard Realisasi Anggaran 2026">
+          <div class="mockup-topbar">
+            <div class="mockup-top-left">
+              <span class="win-dot red"></span>
+              <span class="win-dot amber"></span>
+              <span class="win-dot green"></span>
+              <span class="mockup-title">Realisasi Anggaran 2026</span>
             </div>
-            <h3 class="text-lg font-bold text-slate-800 mb-1">Gagal Memuat Data</h3>
-            <p id="error-msg" class="text-slate-500 text-sm max-w-md">Tidak dapat terhubung ke Google Sheets. Periksa URL Apps Script dan pastikan akses diatur ke "Anyone".</p>
-            <button onclick="fetchData()" class="mt-5 bg-secondary hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg shadow transition">
-                <i class="fas fa-rotate-right mr-2"></i>Coba Lagi
-            </button>
+            <span class="mockup-inst-pill">BKD Prov. Kaltim</span>
+          </div>
+
+          <div class="mockup-body">
+            <div class="mockup-subheader">
+              <span class="mockup-sec-title">Ringkasan Eksekutif TA 2026</span>
+              <span class="live-pill">
+                <span class="live-pill-dot"></span>
+                <span data-live="sync">Sinkron • 21 Des 2026</span>
+              </span>
+            </div>
+
+            <div class="mockup-kpi-grid">
+              <div class="mockup-kpi">
+                <span class="mockup-kpi-label">PAGU ANGGARAN</span>
+                <span class="mockup-kpi-val blue" data-live="paguS">Rp 36,60 M</span>
+                <span class="mockup-kpi-exact" data-live="pagu">Rp 36.598.853.160</span>
+              </div>
+              <div class="mockup-kpi">
+                <span class="mockup-kpi-label">TOTAL REALISASI</span>
+                <span class="mockup-kpi-val emerald" data-live="realS">Rp 32,66 M</span>
+                <span class="mockup-kpi-exact" data-live="real">Rp 32.660.209.416</span>
+              </div>
+              <div class="mockup-kpi">
+                <span class="mockup-kpi-label">SISA ANGGARAN</span>
+                <span class="mockup-kpi-val rose" data-live="sisaS">Rp 3,94 M</span>
+                <span class="mockup-kpi-exact" data-live="sisa">Rp 3.938.643.744</span>
+              </div>
+              <div class="mockup-kpi">
+                <span class="mockup-kpi-label">SERAPAN (%)</span>
+                <span class="mockup-kpi-val amber" data-live="persen">89,24%</span>
+                <div class="mini-track" role="progressbar" aria-valuenow="89.24" aria-valuemin="0" aria-valuemax="100">
+                  <div class="mini-fill"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mockup-chart">
+              <div class="mockup-chart-header">
+                <span>Tren Realisasi Keuangan (Jan – Des 2026)</span>
+                <span class="mockup-chart-unit">Miliar Rp</span>
+              </div>
+              <div class="chart-bars" data-live="chart">
+                <div class="chart-bar-wrap" title="Januari"><div class="chart-bar early" style="height: 15%"></div><span class="chart-month">Jan</span></div>
+                <div class="chart-bar-wrap" title="Februari"><div class="chart-bar early" style="height: 22%"></div><span class="chart-month">Feb</span></div>
+                <div class="chart-bar-wrap" title="Maret"><div class="chart-bar early" style="height: 30%"></div><span class="chart-month">Mar</span></div>
+                <div class="chart-bar-wrap" title="April"><div class="chart-bar early" style="height: 38%"></div><span class="chart-month">Apr</span></div>
+                <div class="chart-bar-wrap" title="Mei"><div class="chart-bar" style="height: 46%"></div><span class="chart-month">Mei</span></div>
+                <div class="chart-bar-wrap" title="Juni"><div class="chart-bar" style="height: 55%"></div><span class="chart-month">Jun</span></div>
+                <div class="chart-bar-wrap" title="Juli"><div class="chart-bar" style="height: 62%"></div><span class="chart-month">Jul</span></div>
+                <div class="chart-bar-wrap" title="Agustus"><div class="chart-bar" style="height: 69%"></div><span class="chart-month">Agu</span></div>
+                <div class="chart-bar-wrap" title="September"><div class="chart-bar" style="height: 76%"></div><span class="chart-month">Sep</span></div>
+                <div class="chart-bar-wrap" title="Oktober"><div class="chart-bar" style="height: 84%"></div><span class="chart-month">Okt</span></div>
+                <div class="chart-bar-wrap" title="November"><div class="chart-bar peak" style="height: 92%"></div><span class="chart-month">Nov</span></div>
+                <div class="chart-bar-wrap" title="Desember: Rp 32,66 M (89,24%)"><div class="chart-bar peak" style="height: 100%"></div><span class="chart-month active">Des</span></div>
+              </div>
+            </div>
+          </div>
         </div>
-
-        <div id="main-content" class="hidden fade-in">
-            <div class="flex justify-between items-end mb-6 no-print">
-                <div class="flex items-center gap-3">
-                    <h2 class="text-2xl font-bold text-slate-800">Ringkasan Eksekutif</h2>
-                    <!-- FIX V: selector Tahun global — mengendalikan seluruh dashboard (semua tab & chart) -->
-                    <select id="tahunSelector" onchange="changeTahun()" class="bg-white border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 px-3 py-1.5 shadow-sm font-bold"></select>
-                </div>
-                <div class="flex items-center gap-4">
-                    <!-- FIX A1: toggle auto-refresh, default mati supaya tidak mengejutkan pengguna biasa -->
-                    <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
-                        <input type="checkbox" id="autoRefreshToggle" onchange="toggleAutoRefresh()" class="rounded border-slate-300 text-secondary focus:ring-secondary">
-                        Auto-refresh (5 menit)
-                    </label>
-                    <p id="last-updated" class="text-xs text-slate-400 flex items-center gap-1.5"></p>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10 no-print">
-                <div class="glass-card rounded-2xl p-6 relative overflow-hidden">
-                    <div class="flex justify-between items-start mb-4 relative z-10">
-                        <div><p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Pagu Anggaran</p><h3 id="val-pagu" class="text-2xl font-black text-slate-800">-</h3><p id="pagu-note" class="text-[11px] text-slate-400 mt-1"></p></div>
-                        <div class="bg-blue-100 text-blue-600 p-3 rounded-xl"><i class="fas fa-wallet text-xl"></i></div>
-                    </div>
-                </div>
-                <div class="glass-card rounded-2xl p-6 relative overflow-hidden">
-                    <div class="flex justify-between items-start mb-4 relative z-10">
-                        <div><p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Total Realisasi</p><h3 id="val-realisasi" class="text-2xl font-black text-emerald-600">-</h3></div>
-                        <div class="bg-emerald-100 text-emerald-600 p-3 rounded-xl"><i class="fas fa-chart-line text-xl"></i></div>
-                    </div>
-                </div>
-                <div class="glass-card rounded-2xl p-6 relative overflow-hidden">
-                    <div class="flex justify-between items-start mb-4 relative z-10">
-                        <div><p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Sisa Anggaran</p><h3 id="val-sisa" class="text-2xl font-black text-rose-600">-</h3></div>
-                        <div class="bg-rose-100 text-rose-600 p-3 rounded-xl"><i class="fas fa-coins text-xl"></i></div>
-                    </div>
-                </div>
-                <div class="glass-card rounded-2xl p-6 relative overflow-hidden">
-                    <div class="flex justify-between items-start mb-3 relative z-10">
-                        <div><p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Serapan (%)</p><h3 id="val-persen" class="text-3xl font-black text-amber-500">-</h3></div>
-                        <div class="bg-amber-100 text-amber-600 p-3 rounded-xl"><i class="fas fa-percentage text-xl"></i></div>
-                    </div>
-                    <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2 relative z-10">
-                        <div id="progress-bar" class="bg-gradient-to-r from-amber-400 to-amber-500 h-1.5 rounded-full" style="width: 0%; transition: width 1.5s ease-out;"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tab Menu -->
-            <div class="glass-card rounded-t-2xl border-b border-gray-100 px-6 pt-4 flex space-x-6 overflow-x-auto mb-1 no-print">
-                <button id="btn-overview" onclick="switchTab('overview')" class="tab-btn pb-4 text-sm font-bold border-b-4 border-secondary text-secondary whitespace-nowrap"><i class="fas fa-chart-bar mr-2"></i>Overview</button>
-                <button id="btn-target" onclick="switchTab('target')" class="tab-btn pb-4 text-sm font-bold border-b-4 border-transparent text-slate-400 hover:text-secondary whitespace-nowrap"><i class="fas fa-bullseye mr-2"></i>Kurva Target</button>
-                <button id="btn-komparasi" onclick="switchTab('komparasi')" class="tab-btn pb-4 text-sm font-bold border-b-4 border-transparent text-slate-400 hover:text-secondary whitespace-nowrap"><i class="fas fa-building mr-2"></i>Realisasi per Unit</button>
-                <button id="btn-pakpa" onclick="switchTab('pakpa')" class="tab-btn pb-4 text-sm font-bold border-b-4 border-transparent text-slate-400 hover:text-secondary whitespace-nowrap"><i class="fas fa-sitemap mr-2"></i>Capaian PA/KPA</button>
-                <!-- MENU BARU: RINCIAN BULANAN -->
-                <button id="btn-tabel" onclick="switchTab('tabel')" class="tab-btn pb-4 text-sm font-bold border-b-4 border-transparent text-slate-400 hover:text-secondary whitespace-nowrap"><i class="fas fa-table mr-2"></i>Rincian LRA Bulanan</button>
-                <button id="btn-prognosis" onclick="switchTab('prognosis')" class="tab-btn pb-4 text-sm font-bold border-b-4 border-transparent text-slate-400 hover:text-secondary whitespace-nowrap"><i class="fas fa-binoculars mr-2"></i>Prognosis</button>
-            </div>
-
-            <!-- Konten Tabs -->
-            <div class="glass-card rounded-b-2xl p-8 mb-8 min-h-[400px]">
-
-                <!-- Tab 1: Overview -->
-                <div id="tab-overview" class="tab-content block fade-in no-print">
-                    <p class="text-xs text-slate-400 mb-4"><i class="fas fa-circle-info mr-1"></i>Klik titik/batang pada grafik untuk melihat rincian LRA bulan tersebut.</p>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                        <div><h3 class="text-lg font-bold text-slate-700 mb-6">Tren Realisasi Keuangan <span class="text-xs font-normal text-slate-400">(Miliar Rupiah)</span></h3><div class="h-72 relative"><canvas id="trendChart"></canvas></div></div>
-                        <div><h3 class="text-lg font-bold text-slate-700 mb-6">Persentase Serapan per Bulan</h3><div class="h-72 relative"><canvas id="barChart"></canvas></div></div>
-                    </div>
-                </div>
-
-                <!-- Tab 2: Target -->
-                <div id="tab-target" class="tab-content hidden no-print">
-                    <div class="max-w-5xl mx-auto fade-in">
-                        <h3 class="text-xl font-bold text-slate-700 mb-8">Kurva S (Target vs Realisasi) <span class="text-xs font-normal text-slate-400">(%)</span></h3>
-                        <div class="h-80 relative"><canvas id="sCurveChart"></canvas></div>
-                    </div>
-                </div>
-
-                <!-- Tab 3: Unit -->
-                <div id="tab-komparasi" class="tab-content hidden">
-                    <div class="max-w-5xl mx-auto fade-in">
-                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-2 no-print">
-                            <div>
-                                <h3 class="text-xl font-bold text-slate-700">Komparasi Beban Belanja per Bidang <span class="text-xs font-normal text-slate-400">(Juta Rupiah)</span></h3>
-                                <p class="text-[11px] text-slate-400 mt-1">Sekretariat, Bidang PPI ASN, Bidang Mutasi ASN, Bidang Pengembangan ASN, Bidang Pembinaan ASN, dan UPTD — untuk bulan yang dipilih.</p>
-                            </div>
-                            <select id="komparasiBulanSelector" onchange="loadKomparasiBidang()" class="bg-white border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2.5 shadow-sm font-medium">
-                                <option value="" disabled selected>-- Pilih Bulan --</option>
-                                <option value="Januari">Januari</option>
-                                <option value="Februari">Februari</option>
-                                <option value="Maret">Maret</option>
-                                <option value="April">April</option>
-                                <option value="Mei">Mei</option>
-                                <option value="Juni">Juni</option>
-                                <option value="Juli">Juli</option>
-                                <option value="Agustus">Agustus</option>
-                                <option value="September">September</option>
-                                <option value="Oktober">Oktober</option>
-                                <option value="November">November</option>
-                                <option value="Desember">Desember</option>
-                            </select>
-                        </div>
-                        <div id="komparasi-loading" class="hidden flex-col items-center justify-center py-8">
-                            <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mb-2"></div>
-                            <p class="text-slate-500 text-sm">Memuat data bulan ini...</p>
-                        </div>
-                        <!-- FIX L: panel error, ganti alert() yang mengganggu -->
-                        <div id="komparasi-error" class="hidden text-center py-8 bg-rose-50 rounded-xl border border-dashed border-rose-200">
-                            <i class="fas fa-triangle-exclamation text-2xl text-rose-400 mb-2"></i>
-                            <p id="komparasi-error-msg" class="text-rose-500 text-sm"></p>
-                        </div>
-                        <div class="h-80 relative mt-6"><canvas id="unitChart"></canvas></div>
-
-                        <!-- FIX M: tabel ringkasan per Bidang, sesuai contoh format Anda -->
-                        <div class="overflow-x-auto mt-8">
-                            <table class="min-w-full text-sm border-collapse border border-slate-300">
-                                <thead>
-                                    <tr class="bg-orange-100 font-bold text-center">
-                                        <th class="p-2 border border-slate-300 text-left">Bidang</th>
-                                        <th class="p-2 border border-slate-300">Pagu</th>
-                                        <th class="p-2 border border-slate-300">Realisasi</th>
-                                        <th class="p-2 border border-slate-300">Sisa Anggaran</th>
-                                        <th class="p-2 border border-slate-300">%</th>
-                                    </tr>
-                                    <tr class="bg-orange-50 text-center text-xs text-slate-500">
-                                        <th class="p-1 border border-slate-300">(1)</th>
-                                        <th class="p-1 border border-slate-300">(2)</th>
-                                        <th class="p-1 border border-slate-300">(3)</th>
-                                        <th class="p-1 border border-slate-300">(4=2-3)</th>
-                                        <th class="p-1 border border-slate-300">(5=3/2)</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="komparasi-table-body"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tab 4: PA/KPA -->
-                <div id="tab-pakpa" class="tab-content hidden">
-                    <div class="max-w-5xl mx-auto fade-in">
-                        <div class="flex items-center justify-between mb-6 flex-wrap gap-2">
-                            <h3 class="text-xl font-bold text-slate-700">Distribusi Kewenangan PA & KPA <span class="text-xs font-normal text-slate-400">(Juta Rupiah)</span></h3>
-                            <!-- FIX #2: Badge peringatan kalau chart ini memakai data simulasi/fallback, bukan data asli sheet -->
-                            <span id="badge-simulasi" class="hidden items-center gap-1.5 bg-amber-100 text-amber-700 text-[11px] font-bold px-3 py-1.5 rounded-full">
-                                <i class="fas fa-flask"></i> DATA SIMULASI — kolom "Realisasi PA/KPA" belum tersedia di Sheet
-                            </span>
-                        </div>
-                        <p class="text-[11px] text-slate-400 -mt-4 mb-3"><i class="fas fa-circle-info mr-1"></i>Klik salah satu kartu untuk melihat rincian LRA sesuai wewenangnya.</p>
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                            <div onclick="showPaKpaDetail('PA')" class="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4 cursor-pointer hover:ring-2 hover:ring-indigo-300 transition"><p class="text-[10px] font-bold text-indigo-600 uppercase mb-1">PA</p><h4 id="val-pa" class="text-lg font-black text-indigo-700">-</h4></div>
-                            <div onclick="showPaKpaDetail('KPA1')" class="bg-teal-50/50 border border-teal-100 rounded-xl p-4 cursor-pointer hover:ring-2 hover:ring-teal-300 transition"><p class="text-[10px] font-bold text-teal-600 uppercase mb-1">KPA 1</p><h4 id="val-kpa1" class="text-lg font-black text-teal-700">-</h4></div>
-                            <div onclick="showPaKpaDetail('KPA2')" class="bg-pink-50/50 border border-pink-100 rounded-xl p-4 cursor-pointer hover:ring-2 hover:ring-pink-300 transition"><p class="text-[10px] font-bold text-pink-600 uppercase mb-1">KPA 2</p><h4 id="val-kpa2" class="text-lg font-black text-pink-700">-</h4></div>
-                            <div onclick="showPaKpaDetail('KPA3')" class="bg-amber-50/50 border border-amber-100 rounded-xl p-4 cursor-pointer hover:ring-2 hover:ring-amber-300 transition"><p class="text-[10px] font-bold text-amber-600 uppercase mb-1">KPA 3</p><h4 id="val-kpa3" class="text-lg font-black text-amber-700">-</h4></div>
-                        </div>
-                        <div class="text-[11px] text-slate-400 leading-relaxed mb-6 space-y-0.5">
-                            <p><span class="font-semibold text-slate-500">PA:</span> Khusus "Penyediaan Gaji dan Tunjangan ASN"</p>
-                            <p><span class="font-semibold text-slate-500">KPA 1:</span> Bidang PPI ASN, Bidang Pengembangan ASN dan Sekretariat</p>
-                            <p><span class="font-semibold text-slate-500">KPA 2:</span> Bidang Pembinaan ASN dan Bidang Mutasi ASN</p>
-                            <p><span class="font-semibold text-slate-500">KPA 3:</span> UPTD Penilaian Kompetensi ASN</p>
-                        </div>
-                        <div class="h-80 relative">
-                            <canvas id="paKpaChart"></canvas>
-                        </div>
-
-                        <!-- FIX C: rincian LRA per wewenang, muncul inline di bawah chart (tidak pindah tab) -->
-                        <div id="pakpa-detail-section" class="hidden mt-8 border-t border-slate-200 pt-6">
-                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 no-print">
-                                <h4 id="pakpa-detail-title" class="text-lg font-bold text-slate-700"></h4>
-                                <div class="flex items-center gap-2">
-                                    <select id="pakpaBulanSelector" onchange="loadPaKpaDetailBulan()" class="bg-white border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 shadow-sm font-medium">
-                                        <option value="Januari">Januari</option>
-                                        <option value="Februari">Februari</option>
-                                        <option value="Maret">Maret</option>
-                                        <option value="April">April</option>
-                                        <option value="Mei">Mei</option>
-                                        <option value="Juni">Juni</option>
-                                        <option value="Juli">Juli</option>
-                                        <option value="Agustus">Agustus</option>
-                                        <option value="September">September</option>
-                                        <option value="Oktober">Oktober</option>
-                                        <option value="November">November</option>
-                                        <option value="Desember">Desember</option>
-                                    </select>
-                                    <!-- FIX D: tombol cetak khusus rincian PA/KPA -->
-                                    <button onclick="printPaKpaDetail()" class="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm px-4 py-2 shadow transition flex items-center whitespace-nowrap">
-                                        <i class="fas fa-print mr-2"></i> Cetak
-                                    </button>
-                                    <button onclick="document.getElementById('pakpa-detail-section').classList.add('hidden')" class="text-slate-300 hover:text-slate-500 text-lg px-2" title="Tutup">
-                                        <i class="fas fa-xmark"></i>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- FIX D: header khusus tampil saat dicetak (tersembunyi di layar) -->
-                            <div class="hidden print:block text-center mb-4">
-                                <p id="pakpa-print-title" class="font-bold text-lg">REALISASI ANGGARAN TAHUN 2026</p>
-                                <p class="font-bold">BADAN KEPEGAWAIAN DAERAH PROVINSI KALIMANTAN TIMUR</p>
-                                <p id="pakpa-print-subtitle" class="mt-1"></p>
-                                <!-- FIX R: legenda tingkatan, sekali di atas — supaya jelas dibaca di kertas -->
-                                <p class="text-xs mt-2 text-slate-600">
-                                    <span class="font-bold">Ungu</span> = PPTK &nbsp;•&nbsp;
-                                    <span class="font-bold">Biru muda</span> = Kegiatan &nbsp;•&nbsp;
-                                    <span class="font-bold">Hijau</span> = Sub Kegiatan &nbsp;•&nbsp;
-                                    setiap baris ringkasan berformat Pagu | Realisasi | Sisa | %
-                                </p>
-                            </div>
-
-                            <div id="pakpa-detail-loading" class="hidden flex-col items-center justify-center py-8 no-print">
-                                <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mb-2"></div>
-                                <p class="text-slate-500 text-sm">Memuat rincian...</p>
-                            </div>
-
-                            <div id="pakpa-detail-summary"></div>
-                            <div id="pakpa-detail-groups" class="text-sm"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 5: TABEL RINCIAN BULANAN -->
-                <div id="tab-tabel" class="tab-content hidden fade-in">
-                    <div class="flex flex-col md:flex-row justify-between items-center mb-6 no-print">
-                        <div>
-                            <h3 class="text-xl font-bold text-slate-700">Laporan Rincian LRA</h3>
-                        </div>
-
-                        <div class="flex gap-3 mt-4 md:mt-0">
-                            <select id="bulanSelector" onchange="fetchDetailBulan()" class="bg-white border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2.5 shadow-sm font-medium">
-                                <option value="" disabled selected>-- Pilih Bulan --</option>
-                                <option value="Januari">Januari</option>
-                                <option value="Februari">Februari</option>
-                                <option value="Maret">Maret</option>
-                                <option value="April">April</option>
-                                <option value="Mei">Mei</option>
-                                <option value="Juni">Juni</option>
-                                <option value="Juli">Juli</option>
-                                <option value="Agustus">Agustus</option>
-                                <option value="September">September</option>
-                                <option value="Oktober">Oktober</option>
-                                <option value="November">November</option>
-                                <option value="Desember">Desember</option>
-                            </select>
-                            <!-- FIX #3: export data bulan aktif ke file .xlsx -->
-                            <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg text-sm px-5 py-2.5 shadow transition flex items-center">
-                                <i class="fas fa-file-excel mr-2"></i> Unduh Excel
-                            </button>
-                            <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm px-5 py-2.5 shadow transition flex items-center">
-                                <i class="fas fa-print mr-2"></i> Cetak Dokumen
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- FIX #2: Search box untuk filter tabel 317 baris berdasarkan Kode Rekening / Uraian -->
-                    <div id="tabel-search-bar" class="hidden mb-4 no-print">
-                        <div class="relative max-w-md">
-                            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                            <input type="text" id="tabelSearch" oninput="filterTable()" placeholder="Cari kode rekening atau uraian..."
-                                class="w-full pl-9 pr-9 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 shadow-sm">
-                            <button onclick="clearTableSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500">
-                                <i class="fas fa-circle-xmark text-sm"></i>
-                            </button>
-                        </div>
-                        <p id="tabel-count" class="text-xs text-slate-400 mt-2"></p>
-
-                        <!-- FIX A2: peringatan kalau ada baris Realisasi > Pagu (indikasi salah input di Sheets) -->
-                        <div id="anomali-warning" class="hidden items-center gap-1.5 bg-rose-100 text-rose-700 text-[11px] font-bold px-3 py-1.5 rounded-full mt-2">
-                            <i class="fas fa-triangle-exclamation"></i> <span id="anomali-count-text"></span>
-                        </div>
-
-                        <!-- FIX A4: cek-silang total tabel detail vs kartu Ringkasan Eksekutif (Master_Realisasi) -->
-                        <div id="reconciliation-box" class="hidden mt-2 text-xs rounded-lg px-3 py-2"></div>
-                    </div>
-
-                    <div id="tabel-loading" class="hidden flex-col items-center justify-center py-12 no-print">
-                        <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mb-2"></div>
-                        <p class="text-slate-500 text-sm">Menarik 317 baris rincian data...</p>
-                    </div>
-
-                    <!-- FIX #1 (bagian tabel): pesan error khusus tabel, terpisah dari alert() -->
-                    <div id="tabel-error" class="hidden text-center py-12 bg-rose-50 rounded-xl border border-dashed border-rose-200 no-print">
-                        <i class="fas fa-triangle-exclamation text-3xl text-rose-400 mb-3"></i>
-                        <p id="tabel-error-msg" class="text-rose-500 text-sm">Gagal menarik data rincian LRA untuk bulan ini.</p>
-                    </div>
-
-                    <div id="tabel-placeholder" class="text-center py-16 bg-slate-50 rounded-xl border border-dashed border-slate-300 no-print">
-                        <i class="fas fa-file-excel text-4xl text-slate-300 mb-3"></i>
-                        <p class="text-slate-500">Silakan pilih bulan untuk merender format tabel LRA BKD.</p>
-                    </div>
-
-                    <!-- Tempat Tabel Utama (Sesuai Gambar A-F) -->
-                    <div class="overflow-x-auto rounded-lg hidden w-full" id="table-container">
-                        <table class="min-w-full divide-y divide-slate-300 text-[13px] border-collapse border border-slate-400" id="detailTable">
-                            <thead id="tabel-head"></thead>
-                            <tbody id="tabel-body"></tbody>
-                            <!-- FIX #5: baris Total, hanya menjumlahkan baris detail Belanja -->
-                            <tfoot id="tabel-foot"></tfoot>
-                        </table>
-                    </div>
-                </div>
-
-
-<!-- TAB 6: PROGNOSIS -->
-<div id="tab-prognosis" class="tab-content hidden no-print">
-  <div class="max-w-6xl mx-auto fade-in">
-    <div class="flex flex-col md:flex-row justify-between md:items-center gap-3 mb-4">
-      <div>
-        <h3 class="text-xl font-bold text-slate-700">Prognosis Realisasi &amp; SILPA</h3>
-        <p class="text-[11px] text-slate-400 mt-1">Proyeksi belanja yang terserap vs SILPA, per kondisi (snapshot). Data 2026.</p>
       </div>
-      <select id="prognosisSelector" onchange="loadPrognosis()" class="bg-white border border-slate-300 text-slate-700 text-sm rounded-lg p-2.5 shadow-sm font-medium"></select>
-    </div>
+    </section>
 
-    <div id="prognosis-loading" class="flex flex-col items-center py-12">
-      <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mb-2"></div>
-      <p class="text-slate-500 text-sm">Memuat data prognosis...</p>
-    </div>
-    <div id="prognosis-error" class="hidden text-center py-10 bg-rose-50 rounded-xl border border-dashed border-rose-200">
-      <i class="fas fa-triangle-exclamation text-2xl text-rose-400 mb-2"></i>
-      <p id="prognosis-error-msg" class="text-rose-500 text-sm"></p>
-    </div>
+    <!-- Section 3: Executive KPI Strip -->
+    <section id="ringkasan" class="section-surface kpi-section">
+      <div class="container">
+        <div class="kpi-header">
+          <div class="kpi-header-left">
+            <span class="section-eyebrow">Ringkasan Eksekutif TA 2026</span>
+            <h2 class="section-title">Potret Realisasi Anggaran BKD Provinsi Kalimantan Timur</h2>
+          </div>
+          <span class="period-pill" data-live="periode">Periode: Desember 2026 (APBD-P)</span>
+        </div>
 
-    <div id="prognosis-content" class="hidden">
-      <div id="prognosis-recon" class="text-xs rounded-lg px-3 py-2 mb-4"></div>
-      <div id="prognosis-kpi" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"></div>
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="tag-pill tag-blue">PAGU ANGGARAN</span>
+              <span class="status-dot dot-blue"></span>
+            </div>
+            <div class="kpi-value" data-live="pagu">Rp 36.598.853.160</div>
+            <p class="kpi-desc">Total alokasi APBD-P 2026 mencakup BKD &amp; UPTD Penilaian Kompetensi ASN.</p>
+          </article>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <div><h4 class="font-bold text-slate-700 mb-3">Komposisi Pagu</h4><div class="h-72 relative"><canvas id="progDonut"></canvas></div></div>
-        <div><h4 class="font-bold text-slate-700 mb-3">Per Jenis Belanja <span class="text-xs font-normal text-slate-400">(Juta Rupiah)</span></h4><div class="h-72 relative"><canvas id="progBar"></canvas></div></div>
+          <article class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="tag-pill tag-emerald">TOTAL REALISASI</span>
+              <span class="status-dot dot-emerald"></span>
+            </div>
+            <div class="kpi-value emerald" data-live="real">Rp 32.660.209.416</div>
+            <p class="kpi-desc">Dilengkapi pengecekan selisih otomatis terhadap rincian LRA bulanan.</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="tag-pill tag-rose">SISA ANGGARAN</span>
+              <span class="status-dot dot-rose"></span>
+            </div>
+            <div class="kpi-value rose" data-live="sisa">Rp 3.938.643.744</div>
+            <p class="kpi-desc">Dipantau ketat melalui modul Prognosis SILPA &amp; identifikasi sisa kontrak.</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="tag-pill tag-amber">SERAPAN (%)</span>
+              <span class="status-dot dot-amber"></span>
+            </div>
+            <div class="kpi-value big" data-live="persen">89,24%</div>
+            <div class="progress-track">
+              <div class="progress-fill-amber"></div>
+            </div>
+            <p class="kpi-desc">Prognosis akhir tahun mencapai <span data-live="progpct">94,97%</span> dari total pagu.</p>
+          </article>
+        </div>
       </div>
+    </section>
 
-      <div class="flex flex-wrap items-center gap-4 mb-3">
-        <input type="text" id="prognosisSearch" oninput="renderPrognosisDetail()" placeholder="Cari uraian / sub kegiatan..." class="w-full max-w-sm px-3 py-2 border border-slate-300 rounded-lg text-sm">
-        <label class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
-          <input type="checkbox" id="prognosisOnlySilpa" onchange="renderPrognosisDetail()" class="rounded border-slate-300"> Hanya yang ada SILPA / bermasalah
-        </label>
+    <!-- Section 4: 6 Modul Analisis Terpadu -->
+    <section id="modul" class="section-padded">
+      <div class="container">
+        <div class="section-header-center">
+          <span class="section-eyebrow">6 Modul Analisis Terpadu</span>
+          <h2 class="section-title">Satu Dashboard Lengkap untuk Setiap Perspektif Penganggaran</h2>
+          <p class="section-sub">
+            Navigasi 6 tab interaktif dengan tautan URL persisten (<code>?tab=...</code>) dan drilldown langsung dari grafik ke tabel LRA bulanan.
+          </p>
+        </div>
+
+        <div class="modules-grid">
+          <a href="dashboard.html?tab=overview" target="_blank" rel="noopener noreferrer" class="module-card">
+            <span class="module-num num-1">01</span>
+            <h3 class="module-title">Overview &amp; Tren Bulanan</h3>
+            <p class="module-desc">Grafik tren realisasi keuangan (Miliar Rp) dan persentase serapan Januari–Desember. Klik batang grafik untuk langsung membuka rincian LRA bulan tersebut.</p>
+          </a>
+
+          <a href="dashboard.html?tab=target" target="_blank" rel="noopener noreferrer" class="module-card">
+            <span class="module-num num-2">02</span>
+            <h3 class="module-title">Kurva S (Target vs Realisasi)</h3>
+            <p class="module-desc">Visualisasi dua garis membandingkan kurva target kumulatif (garis putus-putus) terhadap capaian realisasi aktual setiap bulan sepanjang tahun anggaran.</p>
+          </a>
+
+          <a href="dashboard.html?tab=komparasi" target="_blank" rel="noopener noreferrer" class="module-card">
+            <span class="module-num num-3">03</span>
+            <h3 class="module-title">Realisasi per Bidang &amp; UPTD</h3>
+            <p class="module-desc">Komparasi Pagu vs Realisasi pada 6 unit kerja (Sekretariat, PPI, Mutasi, Pengembangan, Pembinaan, UPTD) termasuk pemisahan Oktober Murni &amp; Perubahan.</p>
+          </a>
+
+          <a href="dashboard.html?tab=pakpa" target="_blank" rel="noopener noreferrer" class="module-card">
+            <span class="module-num num-4">04</span>
+            <h3 class="module-title">Capaian Kewenangan PA / KPA</h3>
+            <p class="module-desc">Pemantauan 4 kartu kewenangan (PA, KPA 1, KPA 2, KPA 3) yang dapat diklik untuk memfilter rincian LRA sesuai tanggung jawab masing-masing pejabat.</p>
+          </a>
+
+          <a href="dashboard.html?tab=tabel" target="_blank" rel="noopener noreferrer" class="module-card">
+            <span class="module-num num-5">05</span>
+            <h3 class="module-title">Rincian LRA &amp; Ekspor Excel</h3>
+            <p class="module-desc">Tabel hierarki <span data-live="baris">310</span> baris lengkap dengan pencarian kode rekening, banner cek selisih otomatis, serta tombol Unduh Excel dan Cetak Dokumen instan.</p>
+          </a>
+
+          <a href="dashboard.html?tab=prognosis" target="_blank" rel="noopener noreferrer" class="module-card">
+            <span class="module-num num-6">06</span>
+            <h3 class="module-title">Prognosis Realisasi &amp; SILPA</h3>
+            <p class="module-desc">Analisis 5 snapshot kondisi (Juni s.d. 30 Nov APBD-P), komposisi pagu, filter belanja bermasalah, dan pemetaan sisa kontrak secara transparan.</p>
+          </a>
+        </div>
       </div>
-      <div id="prognosis-groups" class="text-sm"></div>
-    </div>
-  </div>
-</div>
+    </section>
 
+    <!-- Section 5: Kinerja Unit & PA/KPA -->
+    <section id="kinerja" class="section-surface section-padded">
+      <div class="container">
+        <div class="unit-header">
+          <span class="section-eyebrow">Kinerja per Bidang &amp; Kewenangan</span>
+          <h2 class="section-title">Transparansi Serapan Hingga Tingkat Unit Kerja &amp; PA/KPA</h2>
+        </div>
+
+        <div class="unit-two-col">
+          <!-- Left: 6 Unit Progress Bars -->
+          <div class="unit-left-card">
+            <div class="unit-card-top">
+              <h3 class="unit-card-title">Serapan 6 Bidang &amp; UPTD (<span data-live="bulan">Des 2026</span>)</h3>
+              <span class="tag-pill tag-emerald">Total <span data-live="persen">89,24%</span></span>
             </div>
 
-            <!-- Sumber data -->
-            <p class="text-center text-xs text-slate-400 mt-2 mb-6">
-                Sumber Data: <a href="https://sipd.kemendagri.go.id/penatausahaan/dashboard" target="_blank" rel="noopener" class="text-secondary hover:underline">https://sipd.kemendagri.go.id/penatausahaan/dashboard</a>
-            </p>
+            <div class="unit-row">
+              <div class="unit-row-meta">
+                <span class="unit-name">Bidang PPI ASN</span>
+                <span class="unit-val emerald">Rp 321,37 Jt • 97,78%</span>
+              </div>
+              <div class="unit-track"><div class="unit-fill emerald" style="width: 97.78%"></div></div>
+            </div>
+
+            <div class="unit-row">
+              <div class="unit-row-meta">
+                <span class="unit-name">Bidang Pembinaan ASN</span>
+                <span class="unit-val emerald">Rp 1,55 M • 96,00%</span>
+              </div>
+              <div class="unit-track"><div class="unit-fill emerald" style="width: 96%"></div></div>
+            </div>
+
+            <div class="unit-row">
+              <div class="unit-row-meta">
+                <span class="unit-name">UPTD Penilaian Kompetensi ASN</span>
+                <span class="unit-val emerald">Rp 1,11 M • 91,63%</span>
+              </div>
+              <div class="unit-track"><div class="unit-fill emerald" style="width: 91.63%"></div></div>
+            </div>
+
+            <div class="unit-row">
+              <div class="unit-row-meta">
+                <span class="unit-name">Sekretariat BKD</span>
+                <span class="unit-val blue">Rp 24,36 M • 89,27%</span>
+              </div>
+              <div class="unit-track"><div class="unit-fill blue" style="width: 89.27%"></div></div>
+            </div>
+
+            <div class="unit-row">
+              <div class="unit-row-meta">
+                <span class="unit-name">Bidang Pengembangan ASN</span>
+                <span class="unit-val blue">Rp 4,98 M • 88,40%</span>
+              </div>
+              <div class="unit-track"><div class="unit-fill blue" style="width: 88.4%"></div></div>
+            </div>
+
+            <div class="unit-row">
+              <div class="unit-row-meta">
+                <span class="unit-name">Bidang Mutasi ASN</span>
+                <span class="unit-val amber">Rp 338,46 Jt • 64,59%</span>
+              </div>
+              <div class="unit-track"><div class="unit-fill amber" style="width: 64.59%"></div></div>
+            </div>
+          </div>
+
+          <!-- Right: PA/KPA + Prognosis -->
+          <div class="unit-right-col">
+            <div class="pa-card">
+              <h3 class="unit-card-title">Distribusi Kewenangan PA &amp; KPA</h3>
+              <div class="pa-grid">
+                <div class="auth-box auth-pa">
+                  <span class="auth-tag">PA (PENGGUNA ANGGARAN)</span>
+                  <span class="auth-val" data-live="pa">Rp 21,04 M</span>
+                  <span class="auth-desc">Khusus Penyediaan Gaji &amp; Tunjangan ASN</span>
+                </div>
+                <div class="auth-box auth-kpa1">
+                  <span class="auth-tag">KPA 1</span>
+                  <span class="auth-val" data-live="k1">Rp 8,62 M</span>
+                  <span class="auth-desc">PPI ASN, Pengembangan ASN &amp; Sekretariat</span>
+                </div>
+                <div class="auth-box auth-kpa2">
+                  <span class="auth-tag">KPA 2</span>
+                  <span class="auth-val" data-live="k2">Rp 1,89 M</span>
+                  <span class="auth-desc">Bidang Pembinaan ASN &amp; Mutasi ASN</span>
+                </div>
+                <div class="auth-box auth-kpa3">
+                  <span class="auth-tag">KPA 3</span>
+                  <span class="auth-val" data-live="k3">Rp 1,11 M</span>
+                  <span class="auth-desc">UPTD Penilaian Kompetensi ASN</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="prognosis-card">
+              <div class="prognosis-header">
+                <h3 class="prognosis-title">Prognosis Akhir Tahun (<span data-live="kondisi">30 Nov APBD-P</span>)</h3>
+                <span class="live-pill" data-live="cek">Snapshot</span>
+              </div>
+              <div class="prognosis-metrics">
+                <div class="prog-metric">
+                  <span class="prog-lbl">PROGNOSIS TERSERAP</span>
+                  <span class="prog-val emerald" data-live="serap">Rp 34,76 M (94,97%)</span>
+                </div>
+                <div class="prog-metric">
+                  <span class="prog-lbl">PROGNOSIS SILPA</span>
+                  <span class="prog-val rose" data-live="silpa">Rp 1,84 M (5,03%)</span>
+                </div>
+              </div>
+              <div class="split-bar" aria-label="Komposisi Prognosis 94,97% Terserap dan 5,03% SILPA">
+                <div class="split-terserap" data-live="barSerap"></div>
+                <div class="split-silpa" data-live="barSilpa"></div>
+              </div>
+              <p class="prog-footnote" data-live="rincian">
+                Rincian SILPA: Sisa kontrak Rp 1,39 M • Tidak dapat dilaksanakan Rp 446,59 Jt • Tidak selesai Rp 0
+              </p>
+            </div>
+          </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Alur Integrasi & Validasi Data -->
+    <section id="alur" class="section-padded">
+      <div class="container">
+        <div class="section-header-center">
+          <span class="section-eyebrow">Alur Integrasi &amp; Validasi Data</span>
+          <h2 class="section-title">Dari SIPD Kemendagri Hingga Keputusan Pimpinan</h2>
+        </div>
+
+        <div class="flow-grid">
+          <article class="flow-card">
+            <span class="flow-circle fc-1">01</span>
+            <h3 class="flow-title">SIPD Kemendagri</h3>
+            <p class="flow-desc">Data penatausahaan resmi diambil langsung dari portal SIPD Kemendagri sesuai struktur rekening.</p>
+          </article>
+
+          <article class="flow-card">
+            <span class="flow-circle fc-2">02</span>
+            <h3 class="flow-title">Sinkron Google Sheets</h3>
+            <p class="flow-desc">Terhubung ke Google Sheets dengan opsi auto-refresh tiap 5 menit.</p>
+          </article>
+
+          <article class="flow-card">
+            <span class="flow-circle fc-3">03</span>
+            <h3 class="flow-title">Cek Selisih Otomatis</h3>
+            <p class="flow-desc">Total rincian LRA dan prognosis dibandingkan otomatis, lalu ditandai bila ada selisih.</p>
+          </article>
+
+          <article class="flow-card">
+            <span class="flow-circle fc-4">04</span>
+            <h3 class="flow-title">Akses &amp; Ekspor Instan</h3>
+            <p class="flow-desc">Siap dipresentasikan ke pimpinan dengan fitur filter PA/KPA, Unduh Excel, dan Cetak Dokumen.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: CTA Banner -->
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-banner">
+          <span class="cta-pill">TERSEDIA UNTUK TA 2025 &amp; TA 2026 • LIGHT &amp; DARK MODE</span>
+          <h2 class="cta-title">Pantau Capaian Realisasi Anggaran BKD Kaltim Sekarang</h2>
+          <p class="cta-sub">
+            Buka dashboard interaktif langsung dari browser Anda untuk melihat rincian serapan per bidang, Kurva S, dan prognosis SILPA dengan data terbaru dari Google Sheets.
+          </p>
+          <div class="cta-actions">
+            <a href="dashboard.html" target="_blank" rel="noopener noreferrer" class="btn btn-white">
+              Buka Dashboard Live →
+            </a>
+            <a href="dashboard.html" target="_blank" rel="noopener noreferrer" class="url-pill">
+              sungrambkdkaltim-sys.github.io/dashboard-realisasi-bkd/
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Section 8: Institutional Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <div class="footer-logo-badge">
+          <img src="./assets/logo-bkd-kaltim.png" alt="Logo BKD Provinsi Kalimantan Timur" />
+        </div>
+        <div class="footer-brand">Badan Kepegawaian Daerah Provinsi Kalimantan Timur</div>
+        <div class="footer-sub">Dashboard Realisasi Anggaran TA 2026 • Transparansi &amp; Akuntabilitas Pengelolaan Keuangan Daerah</div>
+      </div>
+
+      <div class="footer-right">
+        <div class="footer-source">
+          Sumber Data: <a href="https://sipd.kemendagri.go.id/penatausahaan/dashboard" target="_blank" rel="noopener noreferrer">https://sipd.kemendagri.go.id/penatausahaan/dashboard</a>
+        </div>
+        <div class="footer-copy">© 2026 Subbagian Perencanaan Program BKD Prov. Kaltim</div>
+      </div>
     </div>
+  </footer>
 
-    <!-- SCRIPT JAVASCRIPT -->
-    <script>
-        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwBh-K_qneLNmjiqu13643WYKGKWOC0BfSuPcyRfGafO7gVtJXDOHsQ9lUZ7OpdNZ8/exec';
-
-        // FIX K: dipindah jadi utilitas global (sebelumnya cuma variabel lokal di dalam fetchData)
-        // supaya bisa dipakai di mana pun TANPA perlu menunggu fetchData() selesai — menghindari
-        // race condition saat tab lain (mis. Komparasi Bidang) di-deep-link langsung dan butuh
-        // "bulan berjalan" sebelum Master_Realisasi selesai di-fetch.
-        const BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-        const getNamaBulanSekarang = () => BULAN_ID[new Date().getMonth()];
-
-        // APBD-P: Oktober dipecah jadi 2 snapshot. Nama sheet HARUS persis "Oktober" dan "Oktober-P".
-        const BULAN_OPTIONS = BULAN_ID.flatMap(b => b === 'Oktober' ? ['Oktober', 'Oktober-P'] : [b]);
-        const bulanLabel = v => String(v).replace(/-P$/, ' (Perubahan)');
-        function populateBulanSelectors() {
-            ['bulanSelector', 'komparasiBulanSelector', 'pakpaBulanSelector'].forEach(id => {
-                const sel = document.getElementById(id);
-                const placeholder = sel.querySelector('option[disabled]'); // pertahankan "-- Pilih Bulan --"
-                sel.innerHTML = '';
-                if (placeholder) sel.appendChild(placeholder);
-                BULAN_OPTIONS.forEach(b => sel.add(new Option(b === 'Oktober' ? 'Oktober (Murni)' : bulanLabel(b), b)));
-            });
-        }
-
-        // FIX V: dukungan multi-tahun. currentTahun adalah state GLOBAL — satu selector di
-        // Ringkasan Eksekutif mengendalikan seluruh dashboard (semua tab, semua chart).
-        // TAHUN_TERSEDIA dipakai untuk isi dropdown; tambah tahun baru cukup tambah di sini
-        // (setelah sheet-nya dibuat di Google Sheets, lihat catatan di Code.gs).
-        const TAHUN_TERSEDIA = ['2025', '2026'];
-        let currentTahun = '2026';
-
-        // Semua request ke Apps Script HARUS lewat sini, supaya parameter tahun otomatis
-        // ikut terkirim — tidak perlu tambah manual di tiap tempat yang fetch.
-        function buildScriptUrl(params) {
-            const usp = new URLSearchParams({ tahun: currentTahun, ...params });
-            return SCRIPT_URL + '?' + usp.toString();
-        }
-
-        // FIX Q: coba ulang otomatis kalau fetch ke Apps Script gagal (mis. status 404/500 yang
-        // kadang muncul sesaat, atau hiccup jaringan) — sebelum menyerah dan menampilkan error ke user.
-        // Delay antar percobaan makin lama (backoff bertahap) supaya tidak membanjiri server kalau
-        // memang sedang bermasalah beneran.
-        async function fetchWithRetry(url, retries = 2, delayMs = 700) {
-            for (let attempt = 0; attempt <= retries; attempt++) {
-                try {
-                    const response = await fetch(url);
-                    if (!response.ok) throw new Error(`Server merespons status ${response.status}`);
-                    return await response.json();
-                } catch (err) {
-                    if (attempt === retries) throw err; // percobaan terakhir gagal, lempar error ke pemanggil
-                    console.warn(`Percobaan ${attempt + 1} gagal (${err.message}), coba lagi...`);
-                    await new Promise(r => setTimeout(r, delayMs * (attempt + 1)));
-                }
-            }
-        }
-
-        // FIX #2: sinkronkan tab/bulan aktif ke query string URL, supaya link dashboard
-        // bisa dibagikan langsung ke tab & bulan tertentu (mis. ?tab=tabel&bulan=Juli).
-        // Pakai replaceState (bukan pushState) supaya tombol Back browser tidak dipenuhi
-        // riwayat tiap kali ganti tab.
-        function updateUrlState(updates) {
-            const params = new URLSearchParams(window.location.search);
-            Object.entries(updates).forEach(([k, v]) => {
-                if (v) params.set(k, v); else params.delete(k);
-            });
-            const query = params.toString();
-            history.replaceState(null, '', query ? `${window.location.pathname}?${query}` : window.location.pathname);
-        }
-
-        // FIX V: isi dropdown Tahun dari TAHUN_TERSEDIA (terbaru duluan), lalu pilih currentTahun.
-        function initTahunSelector() {
-            const sel = document.getElementById('tahunSelector');
-            sel.innerHTML = [...TAHUN_TERSEDIA].sort((a, b) => b - a)
-                .map(t => `<option value="${t}">${t}</option>`).join('');
-            sel.value = currentTahun;
-        }
-
-        // FIX V: dipanggil saat dropdown Tahun diganti. Me-refresh SEMUA bagian dashboard yang
-        // sedang aktif/terbuka dengan tahun baru — bukan cuma Ringkasan Eksekutif, supaya tidak
-        // ada bagian yang "ketinggalan" menampilkan data tahun lama.
-        async function changeTahun() {
-            currentTahun = document.getElementById('tahunSelector').value;
-            document.getElementById('tahun-label').textContent = currentTahun;
-            document.title = `Dashboard Realisasi Anggaran BKD ${currentTahun}`;
-            updateUrlState({ tahun: currentTahun });
-
-            // Data per-bulan dari tahun sebelumnya sudah tidak relevan, harus dihitung ulang.
-            masterDataByBulan = {};
-            latestBulanName = '';
-
-            // Refresh Ringkasan Eksekutif + chart utama (Overview/Kurva Target/Capaian PA-KPA atas)
-            await fetchData();
-
-            // Kalau tab Rincian LRA sedang/pernah menampilkan suatu bulan, muat ulang bulan yang
-            // sama untuk tahun baru (kalau tidak ada datanya, nanti tampil pesan error seperti biasa).
-            if (currentBulanName) { await fetchDetailBulan(); }
-
-            // Sama untuk section rincian PA/KPA yang sedang terbuka.
-            if (pakpaDetailCategory) { await loadPaKpaDetailBulan(); }
-
-            // Sama untuk chart Komparasi per Bidang.
-            if (komparasiChartInstance) { await loadKomparasiBidang(); }
-        }
-
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => { el.classList.remove('block', 'fade-in'); el.classList.add('hidden'); });
-            document.getElementById('tab-' + tabId).classList.remove('hidden');
-            document.getElementById('tab-' + tabId).classList.add('block');
-            setTimeout(() => { document.getElementById('tab-' + tabId).classList.add('fade-in'); }, 10);
-
-            document.querySelectorAll('.tab-btn').forEach(el => { el.classList.remove('border-secondary', 'text-secondary'); el.classList.add('border-transparent', 'text-slate-400'); });
-            document.getElementById('btn-' + tabId).classList.remove('border-transparent', 'text-slate-400');
-            document.getElementById('btn-' + tabId).classList.add('border-secondary', 'text-secondary');
-
-            updateUrlState({ tab: tabId }); // FIX #2
-
-            if (tabId === 'prognosis' && !progList.length) loadPrognosisList(); // lazy-load pertama kali tab dibuka
-
-            // FIX J: lazy-load chart komparasi per Bidang saat tab ini pertama kali dibuka
-            if (tabId === 'komparasi' && !komparasiChartInstance) {
-                const sel = document.getElementById('komparasiBulanSelector');
-                if (!sel.value) sel.value = latestBulanName || getNamaBulanSekarang();
-                loadKomparasiBidang();
-            }
-        }
-
-        const formatRp = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
-        const parseNumber = (val) => {
-            if (!val) return 0; if (typeof val === 'number') return val;
-            return Number(String(val).replace(/[^0-9,-]+/g, "").replace(",", ".")) || 0;
-        };
-
-        // FIX #4: escape HTML dasar sebelum data sheet disuntik lewat innerHTML (cegah XSS ringan dari isi cell)
-        const escapeHtml = (str) => String(str)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-
-        Chart.defaults.font.family = "'Outfit', sans-serif";
-
-        // FIX E: mode gelap/terang dasar. Preferensi disimpan di localStorage (situs statis
-        // biasa, bukan Claude Artifact, jadi localStorage aman dipakai di sini) — kalau belum
-        // pernah diatur, ikut preferensi OS pengguna sebagai default awal.
-        function applyChartTheme(isDark) {
-            Chart.defaults.color = isDark ? '#94a3b8' : '#64748b';
-            Chart.defaults.borderColor = isDark ? '#334155' : '#e2e8f0';
-            Object.values(mainChartInstances).forEach(c => c.update());
-            if (komparasiChartInstance) komparasiChartInstance.update(); // FIX J
-            Object.values(progCharts).forEach(c => c.update());
-        }
-
-        function initTheme() {
-            const stored = localStorage.getItem('theme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const isDark = stored ? stored === 'dark' : prefersDark;
-            document.documentElement.classList.toggle('dark', isDark);
-            document.getElementById('theme-icon').className = isDark ? 'fas fa-sun' : 'fas fa-moon';
-            Chart.defaults.color = isDark ? '#94a3b8' : '#64748b';
-            Chart.defaults.borderColor = isDark ? '#334155' : '#e2e8f0';
-        }
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme', isDark ? 'dark' : 'light');
-            document.getElementById('theme-icon').className = isDark ? 'fas fa-sun' : 'fas fa-moon';
-            applyChartTheme(isDark);
-        }
-
-        initTheme(); // dipanggil sebelum chart pertama dibuat, supaya warnanya sudah benar sejak awal
-
-        // FIX A4: simpan data Master_Realisasi per bulan (bukan cuma bulan terakhir) supaya
-        // tabel rincian LRA bisa cek-silang totalnya terhadap Ringkasan Eksekutif untuk bulan manapun.
-        let masterDataByBulan = {};
-
-        // =====================================
-        // DATA GRAFIK (Dari Tab Master_Realisasi)
-        // =====================================
-        // FIX A1: parameter `silent` — dipakai auto-refresh supaya tidak menampilkan
-        // spinner/error overlay yang mengganggu tampilan kalau dashboard dipasang di layar TV.
-        // Saat silent=true dan fetch gagal, kegagalan hanya dicatat di console, tampilan lama tetap ada.
-        async function fetchData(silent = false) {
-            if (!silent) {
-                document.getElementById('error-state').classList.add('hidden');
-                document.getElementById('error-state').classList.remove('flex');
-                document.getElementById('main-content').classList.add('hidden');
-                document.getElementById('loading').classList.remove('hidden');
-            }
-
-            try {
-                const raw = await fetchWithRetry(buildScriptUrl({}));
-
-                const data = Array.isArray(raw) ? raw : raw.data;
-                const updatedAt = Array.isArray(raw) ? null : raw.updatedAt;
-
-                const lastUpdatedEl = document.getElementById('last-updated');
-                if (updatedAt) {
-                    const tgl = new Date(updatedAt).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-                    lastUpdatedEl.innerHTML = `<i class="fas fa-clock-rotate-left"></i> Data disinkron terakhir: ${tgl}`;
-                } else {
-                    lastUpdatedEl.textContent = '';
-                }
-
-                if (!Array.isArray(data) || data.length === 0) {
-                    throw new Error('Data dari Google Sheets kosong atau format tidak sesuai.');
-                }
-
-                const getVal = (row, keyName) => {
-                    const keys = Object.keys(row);
-                    let key = keys.find(k => k.trim().toLowerCase() === keyName.toLowerCase());
-                    if (!key) key = keys.find(k => k.toLowerCase().includes(keyName.toLowerCase()));
-                    return key ? row[key] : 0;
-                };
-
-                // FIX F: sebelumnya pakai data[data.length - 1] (baris terakhir array), yang keliru
-                // kalau sheet Master_Realisasi sudah terisi baris untuk bulan-bulan mendatang
-                // (mis. Agustus-Desember masih angka salinan/placeholder). Sekarang dicari baris
-                // yang namanya cocok dengan bulan kalender SAAT INI — lebih tahan terhadap itu.
-                // FIX V: logika "bulan berjalan" itu HANYA relevan kalau currentTahun memang tahun
-                // kalender sekarang. Untuk tahun lain (mis. 2025, sudah lewat/selesai), langsung
-                // pakai baris terakhir sheet-nya (asumsinya sudah lengkap 12 bulan).
-                const isTahunBerjalan = String(new Date().getFullYear()) === currentTahun;
-                const bulanIni = getNamaBulanSekarang();
-                const kandidat = isTahunBerjalan
-                    ? data.filter(row => String(getVal(row, 'Bulan') || '').trim().split('-')[0] === bulanIni)
-                    : [];
-                let latestData = kandidat.length ? kandidat[kandidat.length - 1] : null; // "Oktober-P" menang atas "Oktober"
-                if (!latestData) latestData = data[data.length - 1]; // fallback: baris terakhir sheet
-                const totalPersen = parseNumber(getVal(latestData, 'Persentase'));
-                latestBulanName = getVal(latestData, 'Bulan') || ''; // FIX B: dipakai default bulan saat klik kartu PA/KPA
-
-                document.getElementById('val-pagu').textContent = formatRp(parseNumber(getVal(latestData, 'Pagu')));
-                // Penanda APBD-P (kolom opsional "Status Anggaran" & "Pagu Murni" di Master_Realisasi)
-                const statusRaw = getVal(latestData, 'Status Anggaran');
-                const statusAng = statusRaw ? String(statusRaw).trim() : '';
-                const paguMurni = parseNumber(getVal(latestData, 'Pagu Murni'));
-                const paguNow = parseNumber(getVal(latestData, 'Pagu'));
-                const noteEl = document.getElementById('pagu-note');
-                if (statusAng.toLowerCase() === 'perubahan' && paguMurni > 0) {
-                    const delta = paguNow - paguMurni;
-                    noteEl.innerHTML = `<span class="font-bold text-amber-600">APBD-P</span> · Murni ${formatRp(paguMurni)} (${delta >= 0 ? '+' : '-'}${formatRp(Math.abs(delta))})`;
-                } else {
-                    noteEl.textContent = statusAng ? `APBD ${statusAng}` : '';
-                }
-                document.getElementById('val-realisasi').textContent = formatRp(parseNumber(getVal(latestData, 'Realisasi')));
-                document.getElementById('val-sisa').textContent = formatRp(parseNumber(getVal(latestData, 'Sisa')));
-                document.getElementById('val-persen').textContent = totalPersen.toFixed(2) + '%';
-                setTimeout(() => { document.getElementById('progress-bar').style.width = Math.min(totalPersen, 100) + '%'; }, 500);
-
-                const labels = data.map(row => getVal(row, 'Bulan') || '?');
-                const realisasiRp = data.map(row => parseNumber(getVal(row, 'Realisasi')) / 1000000000);
-                const realisasiPersen = data.map(row => parseNumber(getVal(row, 'Persentase')));
-                const targetKumulatif = data.map(row => parseNumber(getVal(row, 'Target')));
-                const bkdBulanan = data.map(row => parseNumber(getVal(row, 'Realisasi BKD')) / 1000000);
-                const uptdBulanan = data.map(row => parseNumber(getVal(row, 'Realisasi UPTD')) / 1000000);
-
-                let pa = data.map(row => parseNumber(getVal(row, 'Realisasi PA')) / 1000000);
-                let k1 = data.map(row => parseNumber(getVal(row, 'Realisasi KPA 1')) / 1000000);
-                let k2 = data.map(row => parseNumber(getVal(row, 'Realisasi KPA 2')) / 1000000);
-                let k3 = data.map(row => parseNumber(getVal(row, 'Realisasi KPA 3')) / 1000000);
-
-                // FIX #2: tandai & tampilkan badge kalau kolom PA/KPA belum ada di Sheet, jangan diam-diam pakai angka contoh
-                const badge = document.getElementById('badge-simulasi');
-                if (pa.every(v => v === 0)) {
-                    pa = [1200,1200,1250,1200,1300,1200]; k1 = [500,400,2500,1100,600,1500];
-                    k2 = [681,455,3651,1677,466,1183]; k3 = uptdBulanan;
-                    badge.classList.remove('hidden'); badge.classList.add('flex');
-                } else {
-                    badge.classList.add('hidden'); badge.classList.remove('flex');
-                }
-
-                // FIX G: bug yang sama seperti "Ringkasan Eksekutif" kemarin — sebelumnya kartu PA/KPA
-                // ambil elemen TERAKHIR array (pa[pa.length-1], dst.), padahal itu bisa jadi baris bulan
-                // mendatang yang masih placeholder. Sekarang dipakai index baris yang sama dengan
-                // latestData (bulan kalender berjalan) supaya konsisten dengan kartu di atasnya.
-                const latestIndex = data.indexOf(latestData);
-                const paLatest = pa[latestIndex] ?? pa[pa.length - 1] ?? 0;
-                const k1Latest = k1[latestIndex] ?? k1[k1.length - 1] ?? 0;
-                const k2Latest = k2[latestIndex] ?? k2[k2.length - 1] ?? 0;
-                const k3Latest = k3[latestIndex] ?? k3[k3.length - 1] ?? 0;
-
-                document.getElementById('val-pa').textContent = formatRp(paLatest * 1000000);
-                document.getElementById('val-kpa1').textContent = formatRp(k1Latest * 1000000);
-                document.getElementById('val-kpa2').textContent = formatRp(k2Latest * 1000000);
-                document.getElementById('val-kpa3').textContent = formatRp(k3Latest * 1000000);
-
-                // FIX A4: simpan Pagu/Realisasi/Sisa per bulan untuk rekonsiliasi dengan tabel detail
-                masterDataByBulan = {};
-                data.forEach(row => {
-                    const bulanName = getVal(row, 'Bulan');
-                    if (!bulanName) return;
-                    masterDataByBulan[bulanName] = {
-                        pagu: parseNumber(getVal(row, 'Pagu')),
-                        realisasi: parseNumber(getVal(row, 'Realisasi')),
-                        sisa: parseNumber(getVal(row, 'Sisa'))
-                    };
-                });
-
-                document.getElementById('loading').classList.add('hidden');
-                document.getElementById('main-content').classList.remove('hidden');
-                renderCharts(labels, realisasiRp, realisasiPersen, targetKumulatif, realisasiPersen, bkdBulanan, uptdBulanan, pa, k1, k2, k3);
-
-                // Kalau tabel bulan sedang tampil, refresh juga rekonsiliasinya (angka Master_Realisasi terbaru)
-                if (currentBulanData.length) filterTable();
-
-            } catch (error) {
-                console.error('Gagal menarik data:', error);
-                if (!silent) {
-                    document.getElementById('loading').classList.add('hidden');
-                    document.getElementById('error-msg').textContent = error.message || 'Terjadi kesalahan saat menghubungi server.';
-                    document.getElementById('error-state').classList.remove('hidden');
-                    document.getElementById('error-state').classList.add('flex');
-                }
-                // silent=true: kegagalan diam-diam, tampilan lama (data terakhir yang berhasil) dibiarkan apa adanya.
-            }
-        }
-
-        // FIX A1: kontrol interval auto-refresh (5 menit). Hanya me-refresh Ringkasan Eksekutif
-        // & grafik (Master_Realisasi) — tabel rincian bulanan tidak ikut di-refresh otomatis
-        // supaya tidak mengganggu kalau pengguna sedang scroll/baca tabel 300-an baris.
-        let autoRefreshTimer = null;
-        function toggleAutoRefresh() {
-            const checked = document.getElementById('autoRefreshToggle').checked;
-            if (checked) {
-                autoRefreshTimer = setInterval(() => fetchData(true), 5 * 60 * 1000);
-            } else if (autoRefreshTimer) {
-                clearInterval(autoRefreshTimer);
-                autoRefreshTimer = null;
-            }
-        }
-
-        // =====================================
-        // LOGIKA: REPLIKA TABEL LRA EXCEL
-        // =====================================
-        async function fetchDetailBulan() {
-            const bulan = document.getElementById('bulanSelector').value;
-            if (!bulan) return;
-
-            updateUrlState({ tab: 'tabel', bulan }); // FIX #2
-
-            document.getElementById('tabel-placeholder').classList.add('hidden');
-            document.getElementById('tabel-error').classList.add('hidden');
-            document.getElementById('table-container').classList.add('hidden');
-            document.getElementById('tabel-search-bar').classList.add('hidden');
-            document.getElementById('tabelSearch').value = ''; // reset filter tiap ganti bulan
-            document.getElementById('tabel-loading').classList.remove('hidden');
-            document.getElementById('tabel-loading').classList.add('flex');
-
-            try {
-                const data = await fetchWithRetry(buildScriptUrl({ bulan }));
-
-                if (data.error) { throw new Error(data.error); }
-                currentBulanName = bulan; // FIX B
-                renderTable(data);
-            } catch (error) {
-                // FIX #1: ganti alert() (mengganggu & mudah diabaikan) dengan panel error yang menetap di halaman
-                console.error('Gagal menarik data rincian LRA:', error);
-                document.getElementById('tabel-error-msg').textContent = error.message || 'Gagal menarik data rincian LRA.';
-                document.getElementById('tabel-error').classList.remove('hidden');
-            } finally {
-                document.getElementById('tabel-loading').classList.add('hidden');
-                document.getElementById('tabel-loading').classList.remove('flex');
-            }
-        }
-
-        // FIX #2: data mentah bulan aktif disimpan di memori supaya search box bisa
-        // memfilter ulang tanpa fetch ke Apps Script setiap kali user mengetik.
-        let currentBulanData = [];
-        let currentBulanName = ''; // bulan yang datanya sedang di-load ke currentBulanData
-        let latestBulanName = ''; // bulan terakhir dari Master_Realisasi (default saat klik kartu PA/KPA)
-
-        // FIX B/C: klasifikasi PA/KPA per baris detail, berdasarkan pemetaan resmi
-        // ("Master_Realisasi - Sheet4"). Kode Program/Kegiatan/Sub Kegiatan yang sama
-        // dipakai ulang oleh unit BKD induk maupun UPTD — jadi pembedanya BUKAN kode itu
-        // sendiri, melainkan baris "unit organisasi" di atasnya. Karena itu tabel dibaca
-        // berurutan dari atas ke bawah sambil "mengingat" sedang di bawah unit/kegiatan apa,
-        // bukan look-up satu kode ke satu kategori.
-        //
-        // CATATAN: pemetaan ini mengikuti struktur kode rekening tahun anggaran saat ini.
-        // Kalau struktur Program/Kegiatan berubah di tahun berikutnya, mapping ini perlu di-update.
-        const PA_SUBKEGIATAN = '5.03.01.1.02.0001';
-        const KPA2_EXCEPTION_SUBKEGIATAN = '5.03.02.1.01.0008';
-        const KPA2_KEGIATAN = ['5.03.02.1.02', '5.03.02.1.04'];
-        const UNIT_BKD_INDUK = '5.03.0.00.0.00.01.0000';
-        const UNIT_UPTD = '5.03.0.00.0.00.01.0002';
-
-        // FIX O: klasifikasi PPTK — level di ANTARA wewenang PA/KPA dan Kegiatan, dipakai untuk
-        // bahan evaluasi/rapat (siapa PPTK penanggung jawab kegiatan apa). Berdasarkan kolom
-        // "PPTK Bidang" di dokumen pemetaan resmi. PA sendiri tidak punya nomor PPTK di dokumen
-        // (langsung di bawah PA), begitu juga KPA3/UPTD (seluruhnya "PPTK 7").
-        function classifyPptk(currentUnit, currentKegiatan, currentSubKegiatan) {
-            if (currentUnit === 'UPTD') return 'PPTK 7 — UPTD';
-            if (currentUnit !== 'BKD') return null;
-            if (currentSubKegiatan === PA_SUBKEGIATAN) return 'PA — Gaji ASN';
-            if (currentSubKegiatan === KPA2_EXCEPTION_SUBKEGIATAN) return 'PPTK 6 — Pembinaan ASN';
-            if (currentKegiatan === '5.03.01.1.01') return 'PPTK 1 — Sekretariat';
-            if (['5.03.01.1.02','5.03.01.1.03','5.03.01.1.06','5.03.01.1.08','5.03.01.1.09'].includes(currentKegiatan)) return 'PPTK 2 — Sekretariat';
-            if (currentKegiatan === '5.03.02.1.01') return 'PPTK 3 — PPI ASN';
-            if (currentKegiatan === '5.03.02.1.03') return 'PPTK 4 — Pengembangan ASN';
-            if (currentKegiatan === '5.03.02.1.02') return 'PPTK 5 — Mutasi ASN';
-            if (currentKegiatan === '5.03.02.1.04') return 'PPTK 6 — Pembinaan ASN';
-            return 'Lainnya';
-        }
-
-        // FIX C/O: sama seperti klasifikasi PA/KPA per baris, tapi sekalian mengelompokkan baris
-        // yang cocok ke dalam struktur berjenjang PPTK -> Kegiatan -> Sub Kegiatan (masing-masing
-        // dengan subtotal) supaya rapat evaluasi bisa langsung lihat siapa pegang kegiatan apa.
-        function computePaKpaBreakdown(dataArray, kategori) {
-            let currentUnit = null;
-            let currentKegiatan = '', currentKegiatanNama = '';
-            let currentSubKegiatan = '', currentSubNama = '';
-            const groups = {}; // labelPptk -> { pagu, realisasi, sisa, kegiatans: { kodeKegiatan -> {...} } }
-
-            for (let i = 3; i < dataArray.length; i++) {
-                const row = dataArray[i];
-                const kode = row[0] ? String(row[0]).trim() : '';
-                const uraian = row[1] ? String(row[1]).trim() : '';
-
-                if (kode === UNIT_BKD_INDUK) { currentUnit = 'BKD'; continue; }
-                if (kode === UNIT_UPTD) { currentUnit = 'UPTD'; continue; }
-                if (kode.length === 12) { currentKegiatan = kode; currentKegiatanNama = uraian; continue; }
-                if (kode.length >= 16 && kode.startsWith('5.03')) { currentSubKegiatan = kode; currentSubNama = uraian; continue; }
-
-                if (!getRowMeta(kode).isDetail) continue;
-
-                let cat = null;
-                if (currentUnit === 'UPTD') cat = 'KPA3';
-                else if (currentUnit === 'BKD') {
-                    if (currentSubKegiatan === PA_SUBKEGIATAN) cat = 'PA';
-                    else if (currentSubKegiatan === KPA2_EXCEPTION_SUBKEGIATAN) cat = 'KPA2';
-                    else if (KPA2_KEGIATAN.includes(currentKegiatan)) cat = 'KPA2';
-                    else if (currentKegiatan.startsWith('5.03.01') || currentKegiatan === '5.03.02.1.01' || currentKegiatan === '5.03.02.1.03') cat = 'KPA1';
-                }
-                if (cat !== kategori) continue;
-
-                const pptk = classifyPptk(currentUnit, currentKegiatan, currentSubKegiatan);
-                const pagu = parseNumber(row[2]);
-                const realisasi = parseNumber(row[3]);
-                const sisa = parseNumber(row[4]);
-
-                if (!groups[pptk]) groups[pptk] = { pagu: 0, realisasi: 0, sisa: 0, kegiatans: {} };
-                const p = groups[pptk];
-                p.pagu += pagu; p.realisasi += realisasi; p.sisa += sisa;
-
-                if (!p.kegiatans[currentKegiatan]) p.kegiatans[currentKegiatan] = { nama: currentKegiatanNama, pagu: 0, realisasi: 0, sisa: 0, subs: {} };
-                const g = p.kegiatans[currentKegiatan];
-                g.pagu += pagu; g.realisasi += realisasi; g.sisa += sisa;
-
-                if (!g.subs[currentSubKegiatan]) g.subs[currentSubKegiatan] = { nama: currentSubNama, pagu: 0, realisasi: 0, sisa: 0, rows: [] };
-                const s = g.subs[currentSubKegiatan];
-                s.pagu += pagu; s.realisasi += realisasi; s.sisa += sisa;
-                s.rows.push(row);
-            }
-            return groups;
-        }
-
-        // FIX C: dipanggil saat kartu PA/KPA diklik — tampil inline di bawah chart, tanpa pindah tab.
-        let pakpaDetailBulanData = [];
-        let pakpaDetailCategory = null;
-
-        async function showPaKpaDetail(kategori) {
-            pakpaDetailCategory = kategori;
-            document.getElementById('pakpa-detail-section').classList.remove('hidden');
-            document.getElementById('pakpa-detail-title').textContent = `Rincian LRA — ${kategori}`;
-
-            const sel = document.getElementById('pakpaBulanSelector');
-            if (!sel.value) sel.value = latestBulanName || getNamaBulanSekarang();
-
-            await loadPaKpaDetailBulan();
-            document.getElementById('pakpa-detail-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
-        async function loadPaKpaDetailBulan() {
-            const bulan = document.getElementById('pakpaBulanSelector').value;
-            if (!bulan || !pakpaDetailCategory) return;
-
-            // FIX D: subtitle khusus untuk header halaman cetak
-            document.getElementById('pakpa-print-title').textContent = `REALISASI ANGGARAN TAHUN ${currentTahun}`;
-            document.getElementById('pakpa-print-subtitle').textContent = `Rincian LRA — Wewenang ${pakpaDetailCategory} — Bulan ${bulanLabel(bulan)} ${currentTahun}`;
-
-            document.getElementById('pakpa-detail-loading').classList.remove('hidden');
-            document.getElementById('pakpa-detail-loading').classList.add('flex');
-            document.getElementById('pakpa-detail-groups').innerHTML = '';
-            document.getElementById('pakpa-detail-summary').innerHTML = '';
-
-            try {
-                const data = await fetchWithRetry(buildScriptUrl({ bulan }));
-                if (data.error) throw new Error(data.error);
-
-                pakpaDetailBulanData = data;
-                renderPaKpaDetail();
-            } catch (error) {
-                console.error('Gagal memuat rincian PA/KPA:', error);
-                document.getElementById('pakpa-detail-groups').innerHTML =
-                    `<p class="text-rose-500 text-sm p-4"><i class="fas fa-triangle-exclamation mr-1"></i>Gagal memuat data: ${escapeHtml(error.message)}</p>`;
-            } finally {
-                document.getElementById('pakpa-detail-loading').classList.add('hidden');
-                document.getElementById('pakpa-detail-loading').classList.remove('flex');
-            }
-        }
-
-        // FIX D: sebelum cetak, buka paksa semua <details> (Kegiatan & Sub Kegiatan) —
-        // di kertas tidak ada interaksi klik untuk expand/collapse, jadi semua harus
-        // sudah terbuka supaya isinya ikut tercetak.
-        function printPaKpaDetail() {
-            document.querySelectorAll('#pakpa-detail-section details').forEach(d => { d.open = true; });
-            window.print();
-        }
-
-        // FIX P: cetak/ekspor 1 blok PPTK saja, tanpa PPTK lain ikut tercetak.
-        // Caranya: sembunyikan sementara blok PPTK lain (inline style, bukan class, supaya
-        // tidak bentrok dengan CSS print yang sudah ada), buka semua <details> di dalam blok
-        // targetnya, cetak, lalu kembalikan tampilan semula setelah dialog print ditutup.
-        function printSinglePptk(pptkIndex) {
-            const allBlocks = document.querySelectorAll('.pptk-detail-block');
-            allBlocks.forEach((el, idx) => {
-                if (idx === pptkIndex) {
-                    el.style.display = '';
-                    el.querySelectorAll('details').forEach(d => { d.open = true; });
-                } else {
-                    el.style.display = 'none';
-                }
-            });
-
-            const restoreView = () => {
-                allBlocks.forEach(el => { el.style.display = ''; });
-                window.removeEventListener('afterprint', restoreView);
-            };
-            window.addEventListener('afterprint', restoreView);
-
-            window.print();
-        }
-
-        // FIX P: ekspor 1 blok PPTK saja ke Excel. Data dihitung ulang dari computePaKpaBreakdown
-        // (bukan simpan HTML), supaya angkanya rapi per kolom, bukan teks gabungan.
-        function exportSinglePptkToExcel(pptkIndex) {
-            const groups = computePaKpaBreakdown(pakpaDetailBulanData, pakpaDetailCategory);
-            const pptkLabels = Object.keys(groups);
-            const pptkLabel = pptkLabels[pptkIndex];
-            const p = groups[pptkLabel];
-            if (!p) return;
-
-            const bulan = document.getElementById('pakpaBulanSelector').value;
-            const aoa = [[`Rincian LRA — ${pptkLabel} — ${pakpaDetailCategory} — ${bulan} ${currentTahun}`],
-                ['Kegiatan', 'Sub Kegiatan', 'Uraian Belanja', 'Pagu', 'Realisasi', 'Sisa', '%']];
-
-            Object.keys(p.kegiatans).forEach(kKode => {
-                const g = p.kegiatans[kKode];
-                Object.keys(g.subs).forEach(sKode => {
-                    const s = g.subs[sKode];
-                    s.rows.forEach(row => {
-                        aoa.push([g.nama, s.nama, row[1], parseNumber(row[2]), parseNumber(row[3]), parseNumber(row[4]), row[5]]);
-                    });
-                });
-            });
-
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, pptkLabel.replace(/[^\w\s—-]/g, '').substring(0, 31)); // nama sheet Excel maks 31 karakter
-            XLSX.writeFile(wb, `${pptkLabel.replace(/[^\w]+/g, '_')}_${bulan}_${currentTahun}.xlsx`);
-        }
-
-        function renderPaKpaDetail() {
-            const groups = computePaKpaBreakdown(pakpaDetailBulanData, pakpaDetailCategory);
-            const container = document.getElementById('pakpa-detail-groups');
-            const pptkLabels = Object.keys(groups);
-
-            if (pptkLabels.length === 0) {
-                container.innerHTML = `<p class="text-slate-400 text-sm p-4">Tidak ada baris untuk ${pakpaDetailCategory} di bulan ini.</p>`;
-                return;
-            }
-
-            let totalPagu = 0, totalRealisasi = 0, totalSisa = 0;
-            let html = '';
-
-            // FIX O: level PPTK (terluar) — bahan evaluasi/rapat, biar langsung kelihatan
-            // siapa penanggung jawab kegiatan apa dan capaiannya.
-            pptkLabels.forEach((pptkLabel, pIdx) => {
-                const p = groups[pptkLabel];
-                totalPagu += p.pagu; totalRealisasi += p.realisasi; totalSisa += p.sisa;
-                const persenP = p.pagu > 0 ? (p.realisasi / p.pagu * 100) : 0;
-                const kegiatanKodes = Object.keys(p.kegiatans);
-
-                let kegiatanHtml = '';
-                kegiatanKodes.forEach(kKode => {
-                    const g = p.kegiatans[kKode];
-                    const persenG = g.pagu > 0 ? (g.realisasi / g.pagu * 100) : 0;
-
-                    let subHtml = '';
-                    Object.keys(g.subs).forEach(sKode => {
-                        const s = g.subs[sKode];
-                        const persenS = s.pagu > 0 ? (s.realisasi / s.pagu * 100) : 0;
-                        const rowsHtml = s.rows.map(row => `
-                            <tr class="border-b border-slate-100 text-xs text-slate-600">
-                                <td class="p-1.5 pl-4">${escapeHtml(row[1])}</td>
-                                <td class="p-1.5 text-right">${escapeHtml(row[2])}</td>
-                                <td class="p-1.5 text-right">${escapeHtml(row[3])}</td>
-                                <td class="p-1.5 text-right">${escapeHtml(row[4])}</td>
-                                <td class="p-1.5 text-right">${escapeHtml(row[5])}</td>
-                            </tr>`).join('');
-
-                        // FIX R: label eksplisit Pagu/Realisasi/Sisa/% (bukan lagi "Rp X / Rp Y (Z%)"
-                        // yang ambigu), dan tambah header kolom di tabel baris Belanja — supaya hasil
-                        // cetak tetap jelas dibaca tanpa konteks layar (warna/urutan) sama sekali.
-                        subHtml += `
-                            <details class="border-l-2 border-emerald-200 ml-4 mb-1.5 bg-white rounded-r-lg subkegiatan-block">
-                                <summary class="cursor-pointer text-xs font-semibold text-emerald-700 bg-emerald-50 p-2 rounded-r-lg flex flex-wrap justify-between items-center gap-x-4 gap-y-1">
-                                    <span>${escapeHtml(s.nama || sKode)}</span>
-                                    <span class="whitespace-nowrap font-normal text-[11px]">Pagu: ${formatRp(s.pagu)} &nbsp;|&nbsp; Realisasi: ${formatRp(s.realisasi)} &nbsp;|&nbsp; Sisa: ${formatRp(s.pagu - s.realisasi)} &nbsp;|&nbsp; <span class="font-semibold">${persenS.toFixed(1)}%</span></span>
-                                </summary>
-                                <table class="w-full mt-1 border-collapse">
-                                    <thead>
-                                        <tr class="bg-emerald-100 text-emerald-800 text-[10px] uppercase font-bold">
-                                            <th class="p-1.5 pl-4 text-left">Uraian Belanja</th>
-                                            <th class="p-1.5 text-right">Pagu</th>
-                                            <th class="p-1.5 text-right">Realisasi</th>
-                                            <th class="p-1.5 text-right">Sisa</th>
-                                            <th class="p-1.5 text-right">%</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>${rowsHtml}</tbody>
-                                </table>
-                            </details>`;
-                    });
-
-                    kegiatanHtml += `
-                        <details class="border border-cyan-200 rounded-lg mb-2 ml-3" open>
-                            <summary class="cursor-pointer bg-cyan-50 p-3 rounded-t-lg font-semibold text-cyan-800 flex flex-wrap justify-between items-center gap-x-4 gap-y-1 text-sm">
-                                <span>${escapeHtml(g.nama || kKode)}</span>
-                                <span class="whitespace-nowrap font-normal text-xs">Pagu: ${formatRp(g.pagu)} &nbsp;|&nbsp; Realisasi: ${formatRp(g.realisasi)} &nbsp;|&nbsp; Sisa: ${formatRp(g.pagu - g.realisasi)} &nbsp;|&nbsp; <span class="font-semibold">${persenG.toFixed(1)}%</span></span>
-                            </summary>
-                            <div class="p-2">${subHtml}</div>
-                        </details>`;
-                });
-
-                html += `
-                    <details class="border-2 border-indigo-200 rounded-lg mb-3 pptk-detail-block" data-pptk-index="${pIdx}" open>
-                        <summary class="cursor-pointer bg-indigo-100 p-3 rounded-t-lg font-bold text-indigo-800 flex flex-wrap justify-between items-center gap-3">
-                            <span><i class="fas fa-user-tie mr-2"></i>${escapeHtml(pptkLabel)}</span>
-                            <span class="flex items-center gap-3 flex-wrap">
-                                <span class="whitespace-nowrap font-normal text-xs">Pagu: ${formatRp(p.pagu)} &nbsp;|&nbsp; Realisasi: ${formatRp(p.realisasi)} &nbsp;|&nbsp; Sisa: ${formatRp(p.pagu - p.realisasi)} &nbsp;|&nbsp; <span class="font-bold">${persenP.toFixed(1)}%</span></span>
-                                <!-- FIX P: cetak/ekspor PPTK ini saja. preventDefault+stopPropagation supaya klik tombol tidak ikut toggle buka/tutup <details> -->
-                                <button onclick="event.preventDefault(); event.stopPropagation(); exportSinglePptkToExcel(${pIdx});" class="no-print bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow flex items-center gap-1.5">
-                                    <i class="fas fa-file-excel"></i> Excel
-                                </button>
-                                <button onclick="event.preventDefault(); event.stopPropagation(); printSinglePptk(${pIdx});" class="no-print bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow flex items-center gap-1.5">
-                                    <i class="fas fa-print"></i> Cetak PPTK ini
-                                </button>
-                            </span>
-                        </summary>
-                        <div class="p-3">${kegiatanHtml}</div>
-                    </details>`;
-            });
-
-            container.innerHTML = html;
-
-            const persenTotal = totalPagu > 0 ? (totalRealisasi / totalPagu * 100) : 0;
-            document.getElementById('pakpa-detail-summary').innerHTML = `
-                <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm font-semibold text-slate-700 bg-slate-100 rounded-lg p-3 mb-4">
-                    <span>Pagu: ${formatRp(totalPagu)}</span>
-                    <span>Realisasi: ${formatRp(totalRealisasi)}</span>
-                    <span>Sisa: ${formatRp(totalSisa)}</span>
-                    <span>Serapan: ${persenTotal.toFixed(2)}%</span>
-                </div>`;
-        }
-
-        function renderTable(dataArray) {
-            if (!Array.isArray(dataArray[0])) return;
-            currentBulanData = dataArray;
-            currentAncestorMap = computeAncestorMap(dataArray); // FIX I
-
-            renderTableHeader(dataArray);
-            document.getElementById('tabel-search-bar').classList.remove('hidden');
-            filterTable(); // render body awal (tanpa filter, keyword kosong)
-            document.getElementById('table-container').classList.remove('hidden');
-        }
-
-        // FIX I: untuk setiap baris, catat index baris unit organisasi / Program / Kegiatan /
-        // Sub Kegiatan di ATASNYA (bukan isinya, cuma posisinya di array). Dipakai saat pencarian
-        // aktif supaya baris hasil pencarian tetap menampilkan "jalur" hierarkinya di atas —
-        // tanpa ini, user tidak tahu baris hasil cari itu masuk Program/Kegiatan apa.
-        let currentAncestorMap = [];
-        function computeAncestorMap(dataArray) {
-            const map = new Array(dataArray.length).fill(null);
-            let unitIdx = null, programIdx = null, kegiatanIdx = null, subIdx = null;
-
-            for (let i = 3; i < dataArray.length; i++) {
-                const kode = dataArray[i][0] ? String(dataArray[i][0]).trim() : '';
-
-                if (kode.startsWith('5.03.0.00')) { unitIdx = i; programIdx = null; kegiatanIdx = null; subIdx = null; continue; }
-                if (kode.length === 7) { programIdx = i; kegiatanIdx = null; subIdx = null; continue; }
-                if (kode.length === 12) { kegiatanIdx = i; subIdx = null; continue; }
-                if (kode.length >= 16 && kode.startsWith('5.03')) { subIdx = i; continue; }
-
-                map[i] = { unitIdx, programIdx, kegiatanIdx, subIdx };
-            }
-            return map;
-        }
-
-        function renderTableHeader(dataArray) {
-            const thead = document.getElementById('tabel-head');
-
-            // Baris 1: Judul LRA
-            let htmlHead = `<tr><th colspan="6" class="text-center font-bold text-lg pt-4 pb-1 border-x border-t border-slate-400 bg-white">${escapeHtml(dataArray[0][1] || dataArray[0][0] || ("REALISASI ANGGARAN TAHUN " + currentTahun))}</th></tr>`;
-
-            // Baris 2: Nama BKD
-            htmlHead += `<tr><th colspan="6" class="text-center font-bold text-md pb-4 border-x border-b border-slate-400 bg-white">${escapeHtml(dataArray[1][1] || dataArray[1][0] || "BADAN KEPEGAWAIAN DAERAH PROVINSI KALIMANTAN TIMUR")}</th></tr>`;
-
-            // Baris 3: Header Tabel (Kolom A-F) - Biru Excel
-            htmlHead += `<tr class="bg-blue-200 text-slate-800 text-center border-y-2 border-slate-700 font-bold">`;
-            for (let c = 0; c < 6; c++) {
-                htmlHead += `<th class="p-2 border border-slate-400 align-middle">${escapeHtml(dataArray[2][c] || '')}</th>`;
-            }
-            htmlHead += `</tr>`;
-            thead.innerHTML = htmlHead;
-        }
-
-        // Klasifikasi baris berdasarkan Kode Rekening — dipakai untuk styling DAN untuk
-        // menentukan baris mana yang boleh dijumlahkan di baris Total (hanya baris detail/Belanja,
-        // bukan baris rekap Program/Kegiatan/Sub Kegiatan yang nilainya sudah agregat).
-        function getRowMeta(kodeRekening) {
-            let bgClass = "bg-white"; // Default: Belanja (detail)
-            let fontClass = "font-normal";
-            let alignUraian = "pl-2";
-            let isDetail = true;
-
-            if (kodeRekening === "5.03") {
-                bgClass = "bg-orange-100"; fontClass = "font-bold"; isDetail = false;
-            } else if (kodeRekening.startsWith("5.03.0.00")) {
-                bgClass = "bg-gray-200"; fontClass = "font-bold"; alignUraian = "pl-4"; isDetail = false;
-            } else if (kodeRekening.length === 7) { // 5.03.01 (Program)
-                bgClass = "bg-indigo-100"; fontClass = "font-bold"; alignUraian = "pl-4"; isDetail = false;
-            } else if (kodeRekening.length === 12) { // 5.03.01.1.01 (Kegiatan)
-                bgClass = "bg-cyan-100"; fontClass = "font-semibold"; alignUraian = "pl-6"; isDetail = false;
-            } else if (kodeRekening.length >= 16 && kodeRekening.startsWith("5.03")) { // Sub Kegiatan
-                bgClass = "bg-[#e5f5e0]"; fontClass = "font-semibold"; alignUraian = "pl-8"; isDetail = false;
-            } else if (kodeRekening.startsWith("5.1.")) { // Rekening Belanja
-                alignUraian = "pl-10";
-            }
-            return { bgClass, fontClass, alignUraian, isDetail };
-        }
-
-        // FIX N: overrideTotals (opsional) dipakai saat pencarian aktif — baris konteks
-        // (Program/Kegiatan/Sub Kegiatan) akan menampilkan subtotal HASIL PENCARIAN saja
-        // (dihitung ulang), bukan total asli dari sheet yang mencakup semua anak di bawahnya.
-        function buildRowHtml(row, overrideTotals) {
-            const kodeRekening = row[0] ? String(row[0]).trim() : "";
-            let { bgClass, fontClass, alignUraian, isDetail } = getRowMeta(kodeRekening);
-
-            // FIX A2: tandai baris detail yang Realisasi-nya melebihi Pagu — indikasi salah input di Sheets.
-            const pagu = parseNumber(row[2]);
-            const realisasi = parseNumber(row[3]);
-            const isAnomaly = isDetail && pagu > 0 && realisasi > pagu;
-            if (isAnomaly) { bgClass = "bg-rose-100 ring-1 ring-inset ring-rose-400"; fontClass = "font-semibold"; }
-
-            const applyOverride = overrideTotals && !isDetail;
-            const ovSisa = applyOverride ? overrideTotals.pagu - overrideTotals.realisasi : 0;
-            const ovPersen = applyOverride && overrideTotals.pagu > 0 ? (overrideTotals.realisasi / overrideTotals.pagu * 100) : 0;
-
-            let tr = `<tr class="${bgClass} ${fontClass} border-b border-slate-300 print:border-black hover:bg-yellow-50 transition-colors">`;
-            for (let c = 0; c < 6; c++) {
-                let colData;
-                if (applyOverride && c === 2) colData = formatNumber(overrideTotals.pagu);
-                else if (applyOverride && c === 3) colData = formatNumber(overrideTotals.realisasi);
-                else if (applyOverride && c === 4) colData = formatNumber(ovSisa);
-                else if (applyOverride && c === 5) colData = ovPersen.toFixed(2);
-                else colData = row[c] !== undefined && row[c] !== null ? row[c] : '';
-
-                let align = "text-left";
-                if (c >= 2) align = "text-right pr-2";
-                if (c === 0) align = "text-center";
-                if (c === 1) align = `text-left ${alignUraian}`;
-                // FIX A2: ikon peringatan kecil di kolom Uraian untuk baris anomali
-                if (c === 1 && isAnomaly) colData = `⚠ ${colData}`;
-                // FIX N: escape dulu SEBELUM disisipi label, supaya tidak buka celah XSS (FIX #4)
-                let cellHtml = escapeHtml(colData);
-                if (c === 1 && applyOverride) cellHtml += ` <span class="text-[10px] font-normal opacity-60">(subtotal hasil cari)</span>`;
-                tr += `<td class="p-1.5 border border-slate-400 ${align}">${cellHtml}</td>`;
-            }
-            tr += `</tr>`;
-            return tr;
-        }
-
-        // FIX #5: format angka gaya Indonesia (ribuan titik, 2 desimal koma) tanpa simbol mata uang,
-        // konsisten dengan format yang sudah ada di kolom Pagu/Realisasi/Sisa sheet.
-        const formatNumber = (num) => num.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-        // FIX #2: filter baris tabel (baris 4 s.d. akhir) berdasarkan Kode Rekening / Uraian.
-        // Header (3 baris pertama) tidak pernah difilter — hanya isi tabel.
-        function filterTable() {
-            const keyword = document.getElementById('tabelSearch').value.trim().toLowerCase();
-            const tbody = document.getElementById('tabel-body');
-            const tfoot = document.getElementById('tabel-foot');
-            if (!currentBulanData.length) return;
-
-            const matchedIndices = [];
-            let matchCount = 0;
-            let detailCount = 0;
-            let anomalyCount = 0; // FIX A2
-            let totalPagu = 0, totalRealisasi = 0, totalSisa = 0;
-
-            for (let i = 3; i < currentBulanData.length; i++) {
-                const row = currentBulanData[i];
-                const kodeRekeningRaw = row[0] ? String(row[0]).trim() : "";
-                const kodeRekening = kodeRekeningRaw.toLowerCase();
-                const uraian = row[1] ? String(row[1]).toLowerCase() : "";
-
-                if (keyword && !kodeRekening.includes(keyword) && !uraian.includes(keyword)) continue;
-
-                matchCount++;
-                matchedIndices.push(i);
-
-                const meta = getRowMeta(kodeRekeningRaw);
-                if (meta.isDetail) {
-                    detailCount++;
-                    const pagu = parseNumber(row[2]);
-                    const realisasi = parseNumber(row[3]);
-                    totalPagu += pagu;
-                    totalRealisasi += realisasi;
-                    totalSisa += parseNumber(row[4]);
-                    if (pagu > 0 && realisasi > pagu) anomalyCount++; // FIX A2
-                }
-            }
-
-            // FIX I: kalau sedang difilter, sertakan juga baris Program/Kegiatan/Sub Kegiatan
-            // di atas tiap baris yang cocok, supaya kelihatan jelas belanja itu masuk di mana —
-            // bukan cuma daftar baris Belanja yang "mengambang" tanpa konteks.
-            //
-            // FIX N: sekalian hitung ulang subtotal Pagu/Realisasi tiap baris konteks itu HANYA
-            // dari baris detail yang cocok pencarian (bukan pakai angka asli sheet yang mencakup
-            // semua anak di bawahnya) — supaya angka di baris konteks konsisten dengan apa yang
-            // benar-benar sedang ditampilkan ke user.
-            let displayIndices;
-            const recalculated = {}; // idx baris konteks -> { pagu, realisasi }
-            if (keyword) {
-                const displaySet = new Set();
-                matchedIndices.forEach(idx => {
-                    const anc = currentAncestorMap[idx];
-                    if (anc) {
-                        if (anc.unitIdx !== null) displaySet.add(anc.unitIdx);
-                        if (anc.programIdx !== null) displaySet.add(anc.programIdx);
-                        if (anc.kegiatanIdx !== null) displaySet.add(anc.kegiatanIdx);
-                        if (anc.subIdx !== null) displaySet.add(anc.subIdx);
-                    }
-                    displaySet.add(idx);
-
-                    // Hanya baris detail (Belanja) yang nilainya diakumulasi ke atas
-                    const row = currentBulanData[idx];
-                    if (!getRowMeta(String(row[0]).trim()).isDetail) return;
-                    const pagu = parseNumber(row[2]);
-                    const realisasi = parseNumber(row[3]);
-                    if (anc) {
-                        [anc.unitIdx, anc.programIdx, anc.kegiatanIdx, anc.subIdx].forEach(ancIdx => {
-                            if (ancIdx === null || ancIdx === undefined) return;
-                            if (!recalculated[ancIdx]) recalculated[ancIdx] = { pagu: 0, realisasi: 0 };
-                            recalculated[ancIdx].pagu += pagu;
-                            recalculated[ancIdx].realisasi += realisasi;
-                        });
-                    }
-                });
-                displayIndices = [...displaySet].sort((a, b) => a - b);
-            } else {
-                displayIndices = matchedIndices;
-            }
-            const rows = displayIndices.map(idx => buildRowHtml(currentBulanData[idx], recalculated[idx]));
-
-            tbody.innerHTML = rows.length ? rows.join('') : `<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada baris yang cocok.</td></tr>`;
-
-            if (detailCount > 0) {
-                const totalPersen = totalPagu > 0 ? (totalRealisasi / totalPagu * 100) : 0;
-                tfoot.innerHTML = `
-                    <tr class="bg-slate-700 text-white font-bold border-t-2 border-slate-800">
-                        <td colspan="2" class="p-2 border border-slate-400 text-center">TOTAL (${detailCount} baris detail)</td>
-                        <td class="p-2 border border-slate-400 text-right pr-2">${formatNumber(totalPagu)}</td>
-                        <td class="p-2 border border-slate-400 text-right pr-2">${formatNumber(totalRealisasi)}</td>
-                        <td class="p-2 border border-slate-400 text-right pr-2">${formatNumber(totalSisa)}</td>
-                        <td class="p-2 border border-slate-400 text-right pr-2">${totalPersen.toFixed(2)}</td>
-                    </tr>`;
-            } else {
-                tfoot.innerHTML = '';
-            }
-
-            // FIX A2: banner peringatan anomali (dihitung dari baris yang sedang tampil)
-            const anomaliBox = document.getElementById('anomali-warning');
-            if (anomalyCount > 0) {
-                document.getElementById('anomali-count-text').textContent =
-                    `${anomalyCount} baris memiliki Realisasi > Pagu — kemungkinan salah input, mohon dicek di Sheets.`;
-                anomaliBox.classList.remove('hidden'); anomaliBox.classList.add('flex');
-            } else {
-                anomaliBox.classList.add('hidden'); anomaliBox.classList.remove('flex');
-            }
-
-            const totalRows = currentBulanData.length - 3;
-            document.getElementById('tabel-count').textContent = keyword
-                ? `${matchCount} baris cocok untuk "${keyword}" dari ${totalRows} baris (ditampilkan lengkap dengan baris Program/Kegiatan/Sub Kegiatan di atasnya sebagai konteks) — total dihitung dari ${detailCount} baris detail yang cocok saja, baris konteks tidak diikutkan agar tidak dobel-hitung`
-                : `Menampilkan seluruh ${totalRows} baris`;
-
-            // FIX A4: rekonsiliasi hanya bermakna dibandingkan dengan total SATU BULAN PENUH,
-            // jadi hanya dihitung saat search box kosong (tidak sedang difilter sebagian).
-            if (!keyword) {
-                renderReconciliation(totalRealisasi, totalPagu, totalSisa);
-            } else {
-                document.getElementById('reconciliation-box').classList.add('hidden');
-            }
-        }
-
-        // FIX A4: bandingkan Total tabel detail (bulan yang sedang dipilih) dengan angka di kartu
-        // Ringkasan Eksekutif (sumber: Master_Realisasi). Ini alat bantu QA data, bukan penentu benar/salah —
-        // kalau ada selisih, itu tanda perlu dicek manual, bukan otomatis dianggap error.
-        function renderReconciliation(tabelRealisasi, tabelPagu, tabelSisa) {
-            const box = document.getElementById('reconciliation-box');
-            const bulan = document.getElementById('bulanSelector').value;
-            const master = masterDataByBulan[bulan];
-
-            if (!master) {
-                box.classList.add('hidden');
-                return;
-            }
-
-            const selisih = Math.abs(tabelRealisasi - master.realisasi);
-            const toleransi = 1; // toleransi Rp 1 untuk pembulatan desimal, bukan indikasi masalah
-
-            box.classList.remove('hidden');
-            if (selisih <= toleransi) {
-                box.className = 'mt-2 text-xs rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200';
-                box.innerHTML = `<i class="fas fa-circle-check mr-1"></i> Total Realisasi tabel (${formatRp(tabelRealisasi)}) cocok dengan Ringkasan Eksekutif bulan ${bulanLabel(bulan)}.`;
-            } else {
-                box.className = 'mt-2 text-xs rounded-lg px-3 py-2 bg-amber-50 text-amber-700 border border-amber-200';
-                box.innerHTML = `<i class="fas fa-triangle-exclamation mr-1"></i> Selisih ${formatRp(selisih)} antara Total tabel (${formatRp(tabelRealisasi)}) dan Ringkasan Eksekutif Master_Realisasi (${formatRp(master.realisasi)}) untuk bulan ${bulanLabel(bulan)}. Kemungkinan data di kedua sheet belum sinkron — perlu dicek manual, bukan berarti pasti salah.`;
-            }
-        }
-
-        function clearTableSearch() {
-            document.getElementById('tabelSearch').value = '';
-            filterTable();
-        }
-
-        // FIX #3: unduh data bulan aktif sebagai .xlsx menggunakan data yang sudah tersimpan
-        // di memori (currentBulanData) — tidak perlu fetch ulang ke Apps Script.
-        // Catatan: yang diunduh adalah seluruh data bulan tersebut, bukan hasil filter pencarian,
-        // supaya file yang dibagikan tetap lengkap.
-        // FIX X: Unduh Excel kini meniru tampilan Cetak Dokumen (warna per tingkat, border, format angka,
-        // header tabel biru, baris TOTAL gelap). Memakai ExcelJS karena SheetJS edisi gratis tidak
-        // mendukung styling sel. Warna mengikuti kelas Tailwind di getRowMeta() agar selalu konsisten.
-        const XLS_FILL_BY_BG = {
-            'bg-orange-100': 'FFFFEDD5',   // 5.03 (total BKD + UPTD)
-            'bg-gray-200':   'FFE5E7EB',   // unit organisasi
-            'bg-indigo-100': 'FFE0E7FF',   // Program
-            'bg-cyan-100':   'FFCFFAFE',   // Kegiatan
-            'bg-[#e5f5e0]':  'FFE5F5E0'    // Sub Kegiatan
-        };
-        const XLS_INDENT_BY_PL = { 'pl-2': 0, 'pl-4': 1, 'pl-6': 2, 'pl-8': 3, 'pl-10': 4 };
-
-        function buildLraWorkbook(dataArray, tahun, sheetName) {
-            const wb = new ExcelJS.Workbook();
-            const ws = wb.addWorksheet((sheetName || 'LRA').substring(0, 31), {
-                views: [{ state: 'frozen', ySplit: 3 }], // 3 baris judul/header tetap terlihat saat scroll
-                pageSetup: {
-                    orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0,
-                    margins: { left: 0.4, right: 0.4, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
-                    printTitlesRow: '1:3' // header tabel diulang di tiap halaman cetak
-                }
-            });
-            ws.columns = [{ width: 24 }, { width: 62 }, { width: 21 }, { width: 21 }, { width: 21 }, { width: 9 }];
-
-            const thin = { style: 'thin', color: { argb: 'FF000000' } };
-            const border = { top: thin, left: thin, bottom: thin, right: thin };
-            const fill = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
-            const NUM = '#,##0.00';
-
-            // Baris 1-2: judul (merge A:F)
-            const titles = [
-                dataArray[0][1] || dataArray[0][0] || ('REALISASI ANGGARAN TAHUN ' + tahun),
-                dataArray[1][1] || dataArray[1][0] || 'BADAN KEPEGAWAIAN DAERAH PROVINSI KALIMANTAN TIMUR'
-            ];
-            titles.forEach((t, i) => {
-                const r = ws.getRow(i + 1);
-                ws.mergeCells(i + 1, 1, i + 1, 6);
-                r.getCell(1).value = String(t);
-                r.getCell(1).font = { bold: true, size: i === 0 ? 14 : 11 };
-                r.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
-                r.getCell(1).border = border;
-                r.height = i === 0 ? 24 : 20;
-            });
-
-            // Baris 3: header kolom (biru)
-            const head = ws.getRow(3);
-            for (let c = 0; c < 6; c++) {
-                const cell = head.getCell(c + 1);
-                cell.value = String(dataArray[2][c] || '');
-                cell.font = { bold: true };
-                cell.fill = fill('FFBFDBFE');
-                cell.border = border;
-                cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-            }
-            head.height = 32;
-
-            // Baris data
-            let detailCount = 0, totPagu = 0, totReal = 0, totSisa = 0;
-            for (let i = 3; i < dataArray.length; i++) {
-                const row = dataArray[i];
-                if (!row || row.slice(0, 6).every(v => v === '' || v === null || v === undefined)) continue; // lewati baris kosong
-
-                const kode = row[0] ? String(row[0]).trim() : '';
-                const meta = getRowMeta(kode);
-                const pagu = parseNumber(row[2]), real = parseNumber(row[3]), sisa = parseNumber(row[4]);
-                const isAnomaly = meta.isDetail && pagu > 0 && real > pagu; // sama dengan penanda di tabel layar
-                const bg = isAnomaly ? 'FFFFE4E6' : XLS_FILL_BY_BG[meta.bgClass];
-                const bold = isAnomaly || meta.fontClass !== 'font-normal';
-
-                if (meta.isDetail) { detailCount++; totPagu += pagu; totReal += real; totSisa += sisa; }
-
-                const r = ws.addRow([]);
-                const uraian = (isAnomaly ? '⚠ ' : '') + (row[1] || '');
-                const pctRaw = row[5] === undefined || row[5] === null ? '' : String(row[5]).trim();
-                const vals = [kode, uraian, pagu, real, sisa, (pctRaw === '' || pctRaw === '-') ? '-' : parseNumber(pctRaw)];
-
-                vals.forEach((v, c) => {
-                    const cell = r.getCell(c + 1);
-                    cell.value = v;
-                    cell.border = border;
-                    cell.font = { bold };
-                    if (bg) cell.fill = fill(bg);
-                    if (c === 0) cell.alignment = { horizontal: 'center', vertical: 'middle' };
-                    else if (c === 1) cell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true, indent: XLS_INDENT_BY_PL[meta.alignUraian] || 0 };
-                    else {
-                        cell.alignment = { horizontal: 'right', vertical: 'middle' };
-                        if (typeof v === 'number') cell.numFmt = (c === 5) ? '0.00' : NUM;
-                    }
-                });
-            }
-
-            // Baris TOTAL (hanya baris detail Belanja, sama dengan tfoot di layar)
-            if (detailCount > 0) {
-                const r = ws.addRow([]);
-                const rn = r.number;
-                ws.mergeCells(rn, 1, rn, 2);
-                const persen = totPagu > 0 ? (totReal / totPagu * 100) : 0;
-                [`TOTAL (${detailCount} baris detail)`, null, totPagu, totReal, totSisa, persen].forEach((v, c) => {
-                    const cell = r.getCell(c + 1);
-                    if (v !== null) cell.value = v;
-                    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-                    cell.fill = fill('FF334155');
-                    cell.border = border;
-                    cell.alignment = { horizontal: c === 0 ? 'center' : 'right', vertical: 'middle' };
-                    if (c >= 2) cell.numFmt = (c === 5) ? '0.00' : NUM;
-                });
-                r.height = 22;
-            }
-            return wb;
-        }
-
-        async function exportToExcel() {
-            const bulan = document.getElementById('bulanSelector').value;
-            if (!currentBulanData.length) {
-                alert('Pilih bulan terlebih dahulu sebelum mengunduh.');
-                return;
-            }
-            try {
-                const wb = buildLraWorkbook(currentBulanData, currentTahun, bulan || 'LRA');
-                const buf = await wb.xlsx.writeBuffer();
-                const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = `LRA_BKD_${bulan}_${currentTahun}.xlsx`;
-                document.body.appendChild(a); a.click(); a.remove();
-                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-            } catch (err) {
-                console.error('Gagal membuat Excel:', err);
-                alert('Gagal membuat file Excel: ' + err.message);
-            }
-        }
-
-        // FIX #2: pindah ke tab Rincian LRA Bulanan & langsung pilih bulan yang diklik di chart
-        function goToBulanTabel(bulan) {
-            if (!bulan) return;
-            switchTab('tabel');
-            const sel = document.getElementById('bulanSelector');
-            // Cek apakah label bulan dari chart cocok dengan salah satu opsi di dropdown
-            const match = [...sel.options].some(opt => opt.value === bulan);
-            if (!match) return; // label tidak dikenali, jangan paksa pilih
-            sel.value = bulan;
-            fetchDetailBulan();
-        }
-
-        // =====================================
-        // RENDER CHART
-        // =====================================
-        // FIX #2: bungkus opsi chart dengan onClick (drill-down ke tabel bulan yang diklik)
-        // dan onHover (ubah cursor jadi pointer di atas titik/bar data, jadi terlihat bisa diklik).
-        function withDrilldown(baseOpts, labels) {
-            return {
-                ...baseOpts,
-                onClick: (evt, elements) => {
-                    if (elements.length > 0) goToBulanTabel(labels[elements[0].index]);
-                },
-                onHover: (evt, elements) => {
-                    evt.native.target.style.cursor = elements.length ? 'pointer' : 'default';
-                }
-            };
-        }
-
-        // FIX A1: simpan instance chart supaya bisa di-destroy sebelum render ulang.
-        // Wajib ada karena renderCharts() sekarang bisa dipanggil berkali-kali oleh auto-refresh —
-        // tanpa ini, Chart.js akan error "Canvas is already in use" di panggilan kedua.
-        let mainChartInstances = {};
-        function renderCharts(labels, rp, persen, target, aktual, bkd, uptd, pa, k1, k2, k3) {
-            const opts = { responsive: true, maintainAspectRatio: false, animation: { duration: 1500 }, plugins: { legend: { display: false } } };
-            const gr = document.getElementById('trendChart').getContext('2d').createLinearGradient(0,0,0,300); gr.addColorStop(0,'rgba(59,130,246,0.4)'); gr.addColorStop(1,'rgba(59,130,246,0)');
-
-            Object.values(mainChartInstances).forEach(c => c.destroy());
-
-            mainChartInstances.trend = new Chart(document.getElementById('trendChart'), { type: 'line', data: { labels, datasets: [{ data: rp, borderColor: '#3b82f6', backgroundColor: gr, fill: true, tension: 0.4 }] }, options: withDrilldown(opts, labels) });
-            mainChartInstances.bar = new Chart(document.getElementById('barChart'), { type: 'bar', data: { labels, datasets: [{ data: persen, backgroundColor: '#10b981', borderRadius: 4 }] }, options: withDrilldown(opts, labels) });
-            mainChartInstances.sCurve = new Chart(document.getElementById('sCurveChart'), { type: 'line', data: { labels, datasets: [{ data: target, borderColor: '#9ca3af', borderDash: [5,5] }, { data: aktual, borderColor: '#10b981', fill: true }] }, options: withDrilldown(opts, labels) });
-            // FIX J: unitChart (Realisasi per Unit) sekarang chart per-Bidang untuk 1 bulan,
-            // dimuat terpisah lewat loadKomparasiBidang() — bukan lagi bagian dari batch ini.
-            mainChartInstances.paKpa = new Chart(document.getElementById('paKpaChart'), { type: 'bar', data: { labels, datasets: [{ data: pa, backgroundColor: '#6366f1' }, { data: k1, backgroundColor: '#14b8a6' }, { data: k2, backgroundColor: '#ec4899' }, { data: k3, backgroundColor: '#f59e0b' }] }, options: withDrilldown({ ...opts, scales: { x: { stacked: false }, y: { stacked: false } } }, labels) });
-        }
-
-        // FIX J: klasifikasi Bidang per baris detail — perluasan dari klasifikasi PA/KPA yang sudah
-        // ada (pakai konstanta UNIT_BKD_INDUK, UNIT_UPTD, KPA2_EXCEPTION_SUBKEGIATAN yang sama),
-        // berdasarkan kolom "PPTK Bidang" di dokumen pemetaan resmi.
-        const BIDANG_LIST = ['Sekretariat', 'PPI ASN', 'Mutasi ASN', 'Pengembangan ASN', 'Pembinaan ASN', 'UPTD'];
-
-        function classifyBidang(currentUnit, currentKegiatan, currentSubKegiatan) {
-            if (currentUnit === 'UPTD') return 'UPTD';
-            if (currentUnit !== 'BKD') return null;
-            if (currentKegiatan.startsWith('5.03.01')) return 'Sekretariat'; // PA + PPTK1 + PPTK2, semua di Program 5.03.01
-            if (currentSubKegiatan === KPA2_EXCEPTION_SUBKEGIATAN) return 'Pembinaan ASN'; // pengecualian: 5.03.02.1.01.0008
-            if (currentKegiatan === '5.03.02.1.01') return 'PPI ASN';
-            if (currentKegiatan === '5.03.02.1.03') return 'Pengembangan ASN';
-            if (currentKegiatan === '5.03.02.1.02') return 'Mutasi ASN';
-            if (currentKegiatan === '5.03.02.1.04') return 'Pembinaan ASN';
-            return null;
-        }
-
-        function computeBidangTotals(dataArray) {
-            let currentUnit = null, currentKegiatan = '', currentSubKegiatan = '';
-            const totals = {};
-            BIDANG_LIST.forEach(b => totals[b] = { pagu: 0, realisasi: 0 });
-
-            for (let i = 3; i < dataArray.length; i++) {
-                const row = dataArray[i];
-                const kode = row[0] ? String(row[0]).trim() : '';
-
-                if (kode === UNIT_BKD_INDUK) { currentUnit = 'BKD'; continue; }
-                if (kode === UNIT_UPTD) { currentUnit = 'UPTD'; continue; }
-                if (kode.length === 12) { currentKegiatan = kode; continue; }
-                if (kode.length >= 16 && kode.startsWith('5.03')) { currentSubKegiatan = kode; continue; }
-                if (!getRowMeta(kode).isDetail) continue;
-
-                const bidang = classifyBidang(currentUnit, currentKegiatan, currentSubKegiatan);
-                if (!bidang) continue;
-
-                totals[bidang].pagu += parseNumber(row[2]);
-                totals[bidang].realisasi += parseNumber(row[3]);
-            }
-            return totals;
-        }
-
-        async function loadKomparasiBidang() {
-            const bulan = document.getElementById('komparasiBulanSelector').value;
-            if (!bulan) return;
-
-            document.getElementById('komparasi-error').classList.add('hidden');
-            document.getElementById('komparasi-loading').classList.remove('hidden');
-            document.getElementById('komparasi-loading').classList.add('flex');
-
-            try {
-                const data = await fetchWithRetry(buildScriptUrl({ bulan }));
-                if (data.error) throw new Error(data.error);
-                renderKomparasiChart(data, bulan);
-            } catch (error) {
-                // FIX L: panel error inline, bukan alert() yang mengganggu & gampang tak disadari user
-                console.error('Gagal memuat komparasi Bidang:', error);
-                document.getElementById('komparasi-error-msg').textContent =
-                    `Gagal memuat data bulan ${bulan}: ${error.message}`;
-                document.getElementById('komparasi-error').classList.remove('hidden');
-            } finally {
-                document.getElementById('komparasi-loading').classList.add('hidden');
-                document.getElementById('komparasi-loading').classList.remove('flex');
-            }
-        }
-
-        let komparasiChartInstance = null;
-        function renderKomparasiChart(dataArray, bulan) {
-            const totals = computeBidangTotals(dataArray);
-            const labels = BIDANG_LIST;
-            const paguData = labels.map(b => totals[b].pagu / 1000000);
-            const realisasiData = labels.map(b => totals[b].realisasi / 1000000);
-
-            if (komparasiChartInstance) komparasiChartInstance.destroy();
-            komparasiChartInstance = new Chart(document.getElementById('unitChart'), {
-                type: 'bar',
-                data: { labels, datasets: [
-                    { label: 'Pagu', data: paguData, backgroundColor: '#cbd5e1' },
-                    { label: 'Realisasi', data: realisasiData, backgroundColor: '#0ea5e9' }
-                ]},
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, position: 'top' } } }
-            });
-
-            renderKomparasiTable(totals, bulan); // FIX M
-        }
-
-        // FIX M: tabel ringkasan per Bidang di bawah chart, formatnya mengikuti contoh yang diberikan —
-        // kolom Pagu/Realisasi/Sisa/% per Bidang, plus baris Total di baris terakhir.
-        function renderKomparasiTable(totals, bulan) {
-            let totalPagu = 0, totalRealisasi = 0;
-            const rowsHtml = BIDANG_LIST.map(bidang => {
-                const t = totals[bidang];
-                const sisa = t.pagu - t.realisasi;
-                const persen = t.pagu > 0 ? (t.realisasi / t.pagu * 100) : 0;
-                totalPagu += t.pagu; totalRealisasi += t.realisasi;
-                return `
-                    <tr class="border-b border-slate-200 hover:bg-slate-50">
-                        <td class="p-2 border border-slate-300 font-semibold">${escapeHtml(bidang)}</td>
-                        <td class="p-2 border border-slate-300 text-right">${formatNumber(t.pagu)}</td>
-                        <td class="p-2 border border-slate-300 text-right">${formatNumber(t.realisasi)}</td>
-                        <td class="p-2 border border-slate-300 text-right">${formatNumber(sisa)}</td>
-                        <td class="p-2 border border-slate-300 text-right">${persen.toFixed(2)}%</td>
-                    </tr>`;
-            }).join('');
-
-            const totalSisa = totalPagu - totalRealisasi;
-            const totalPersen = totalPagu > 0 ? (totalRealisasi / totalPagu * 100) : 0;
-            const totalRowHtml = `
-                <tr class="bg-slate-100 font-bold border-t-2 border-slate-400">
-                    <td class="p-2 border border-slate-300">Realisasi ${escapeHtml(bulanLabel(bulan))} ${currentTahun}</td>
-                    <td class="p-2 border border-slate-300 text-right">${formatNumber(totalPagu)}</td>
-                    <td class="p-2 border border-slate-300 text-right">${formatNumber(totalRealisasi)}</td>
-                    <td class="p-2 border border-slate-300 text-right">${formatNumber(totalSisa)}</td>
-                    <td class="p-2 border border-slate-300 text-right">${totalPersen.toFixed(2)}%</td>
-                </tr>`;
-
-            document.getElementById('komparasi-table-body').innerHTML = rowsHtml + totalRowHtml;
-        }
-
-// =====================================
-// PROGNOSIS
-// =====================================
-// Kolom sheet: G=Pagu | H=Potensi Serapan | J=Potensi Tidak Terserap (SILPA)
-// L=Tdk Dapat Dilaksanakan | N=Tdk Selesai | P=Sisa Kontrak | M,O,Q=Keterangan
-let progList = [], progRows = [], progCharts = {};
-
-// Angka normal datang sebagai number (getValues). Fallback untuk teks berformat "1.234,56" atau "1,234.56".
-const progNum = v => {
-    if (typeof v === 'number') return v;
-    let s = String(v).trim().replace(/[^0-9,.\-]/g, '');
-    if (!s) return 0;
-    s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-    return Number(s) || 0;
-};
-const progStr = v => (v === null || v === undefined) ? '' : String(v).trim();
-const progPct = (a, b) => b > 0 ? (a / b * 100) : 0;
-const progFmt = v => Math.round(v).toLocaleString('id-ID');
-const progSum = rows => rows.reduce((s, r) => {
-    s.pagu += r.pagu; s.serap += r.serap; s.silpa += r.silpa; s.tdd += r.tdd; s.ts += r.ts; s.sk += r.sk; return s;
-}, { pagu: 0, serap: 0, silpa: 0, tdd: 0, ts: 0, sk: 0 });
-
-// Tingkat baris ditentukan dari kolom A-F (bukan dari kode rekening — sheet ini tidak punya kode):
-// B=Jenis Belanja | C=Program | D=Kegiatan (D='-' => Sub Kegiatan di E) | E='*' => Rekening di F
-function parsePrognosis(raw) {
-    const rows = []; let header = null;
-    let jenis = '', program = '', kegiatan = '', sub = '';
-    for (const r of raw) {
-        const [, b, c, d, e, f] = r.slice(0, 6).map(progStr);
-        const vals = {
-            pagu: progNum(r[6]), serap: progNum(r[7]), silpa: progNum(r[9]),
-            tdd: progNum(r[11]), ts: progNum(r[13]), sk: progNum(r[15]),
-            ket: [r[12], r[14], r[16]].map(progStr).filter(Boolean).join(' • ')
-        };
-        if (b === 'TOTAL') break;                                   // sesudahnya hanya tabel cek manual
-        if (b.startsWith('BADAN KEPEGAWAIAN')) { header = vals; continue; } // total resmi sheet
-        if (b) { if (/^[A-Z ]{6,}$/.test(b) && b !== 'URAIAN') jenis = b; continue; }
-        if (c) { program = c; kegiatan = sub = ''; continue; }
-        if (d === '-') { sub = e; continue; }
-        if (d) { kegiatan = d; sub = ''; continue; }
-        if (e === '*' && f) rows.push({ jenis, program, kegiatan, sub, uraian: f, ...vals });
-    }
-    return { rows, header };
-}
-
-// QA per baris — hanya menandai, tidak mengubah angka
-function progIssues(r) {
-    const i = [];
-    if (Math.abs(r.pagu - r.serap - r.silpa) > 1) i.push('Pagu ≠ Serapan + SILPA');
-    if (Math.abs(r.silpa - r.tdd - r.ts - r.sk) > 1) i.push('SILPA belum terklasifikasi');
-    if (r.serap > r.pagu + 1) i.push('Serapan > Pagu');
-    return i;
-}
-
-function progShow(state, msg) {
-    ['loading', 'error', 'content'].forEach(k => {
-        const el = document.getElementById('prognosis-' + k);
-        el.classList.toggle('hidden', k !== state);
-        el.classList.toggle('flex', k === 'loading' && state === 'loading');
-    });
-    if (state === 'error') document.getElementById('prognosis-error-msg').textContent = msg || 'Gagal memuat prognosis.';
-}
-
-async function loadPrognosisList() {
-    progShow('loading');
-    try {
-        const list = await fetchWithRetry(buildScriptUrl({ mode: 'prognosis' }));
-        if (list.error) throw new Error(list.error);
-        if (!Array.isArray(list)) throw new Error('Respons Apps Script bukan daftar tab — kemungkinan deployment Apps Script belum diperbarui ke versi terbaru (Deploy → Manage deployments → New version).');
-        if (!list.length) throw new Error('Tidak ada tab di spreadsheet prognosis.');
-        progList = list;
-        const sel = document.getElementById('prognosisSelector');
-        sel.innerHTML = list.map(s => `<option value="${escapeHtml(s.sheet)}">${escapeHtml(s.kondisi)}</option>`).join('');
-        const wanted = new URLSearchParams(location.search).get('kondisi');
-        sel.value = list.some(s => s.sheet === wanted) ? wanted : list[list.length - 1].sheet; // default: tab terakhir (terbaru)
-        await loadPrognosis();
-    } catch (err) { console.error(err); progShow('error', err.message); }
-}
-
-async function loadPrognosis() {
-    const sheet = document.getElementById('prognosisSelector').value;
-    if (!sheet) return;
-    updateUrlState({ kondisi: sheet });
-    progShow('loading');
-    try {
-        const res = await fetchWithRetry(buildScriptUrl({ mode: 'prognosis', sheet }));
-        if (res.error) throw new Error(res.error);
-        const { rows, header } = parsePrognosis(res.data);
-        if (!rows.length) throw new Error('Tidak ada baris rincian terbaca — periksa format kolom di sheet.');
-        progRows = rows;
-        const t = progSum(rows);
-        progShow('content');                      // tampilkan dulu agar canvas punya ukuran saat chart dibuat
-        renderPrognosisRecon(t, header, rows.filter(r => progIssues(r).length).length);
-        renderPrognosisKpi(t);
-        renderPrognosisCharts(t, rows);
-        renderPrognosisDetail();
-    } catch (err) { console.error(err); progShow('error', err.message); }
-}
-
-function renderPrognosisRecon(t, header, issueCount) {
-    const box = document.getElementById('prognosis-recon');
-    const msgs = [];
-    if (header) {
-        const bad = ['pagu', 'serap', 'silpa'].filter(k => Math.abs(t[k] - header[k]) > 1);
-        if (bad.length) msgs.push(`Total rincian ≠ total resmi sheet untuk: ${bad.join(', ')}.`);
-        const gap = header.pagu - header.serap - header.silpa;
-        if (Math.abs(gap) > 1) msgs.push(`Di total resmi sheet, Pagu − (Serapan + SILPA) = ${formatRp(gap)}.`);
-    }
-    if (issueCount) msgs.push(`${issueCount} baris rincian ditandai (lihat badge di tabel bawah).`);
-    const ok = !msgs.length;
-    box.className = 'text-xs rounded-lg px-3 py-2 mb-4 border ' + (ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200');
-    box.innerHTML = ok
-        ? '<i class="fas fa-circle-check mr-1"></i> Total rincian cocok dengan total sheet, semua baris seimbang.'
-        : '<i class="fas fa-triangle-exclamation mr-1"></i> ' + msgs.map(escapeHtml).join(' ') + ' Perlu dicek manual di Sheet.';
-}
-
-function renderPrognosisKpi(t) {
-    const card = (label, value, sub, color) => `
-        <div class="glass-card rounded-2xl p-5">
-            <p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">${label}</p>
-            <h4 class="text-xl font-black ${color}">${value}</h4>
-            <p class="text-xs text-slate-400 mt-1">${sub}</p>
-        </div>`;
-    document.getElementById('prognosis-kpi').innerHTML =
-        card('Pagu', formatRp(t.pagu), 'Pagu pada kondisi ini', 'text-slate-800') +
-        card('Prognosis Terserap', formatRp(t.serap), `${progPct(t.serap, t.pagu).toFixed(2)}% dari pagu`, 'text-emerald-600') +
-        card('Prognosis SILPA', formatRp(t.silpa), `${progPct(t.silpa, t.pagu).toFixed(2)}% dari pagu`, 'text-rose-600') +
-        card('Rincian SILPA', '<span class="text-sm font-semibold text-slate-700">Tdk dapat dilaksanakan: ' + formatRp(t.tdd) + '<br>Tdk selesai: ' + formatRp(t.ts) + '<br>Sisa kontrak: ' + formatRp(t.sk) + '</span>', '&nbsp;', '');
-}
-
-function renderPrognosisCharts(t, rows) {
-    Object.values(progCharts).forEach(c => c.destroy());
-    const unclassified = t.silpa - t.tdd - t.ts - t.sk;
-    progCharts.donut = new Chart(document.getElementById('progDonut'), {
-        type: 'doughnut',
-        data: {
-            labels: ['Terserap', 'Tdk dapat dilaksanakan', 'Tdk selesai', 'Sisa kontrak', 'SILPA belum terklasifikasi'],
-            datasets: [{ data: [t.serap, t.tdd, t.ts, t.sk, unclassified].map(v => Math.max(0, v)), backgroundColor: ['#10b981', '#f43f5e', '#f59e0b', '#6366f1', '#94a3b8'] }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-    });
-    const jenis = [...new Set(rows.map(r => r.jenis))];
-    const by = jenis.map(j => progSum(rows.filter(r => r.jenis === j)));
-    progCharts.bar = new Chart(document.getElementById('progBar'), {
-        type: 'bar',
-        data: {
-            labels: jenis.map(j => j.replace('BELANJA ', '')),
-            datasets: [
-                { label: 'Terserap', data: by.map(s => s.serap / 1e6), backgroundColor: '#10b981' },
-                { label: 'SILPA', data: by.map(s => s.silpa / 1e6), backgroundColor: '#f43f5e' }
-            ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: 'top' } } }
-    });
-}
-
-// Tabel rincian, dikelompokkan Jenis Belanja › Program › Kegiatan. Search & filter dilakukan di memori.
-function renderPrognosisDetail() {
-    const q = document.getElementById('prognosisSearch').value.trim().toLowerCase();
-    const only = document.getElementById('prognosisOnlySilpa').checked;
-    const rows = progRows.filter(r =>
-        (!only || r.silpa !== 0 || progIssues(r).length) &&
-        (!q || `${r.uraian} ${r.sub} ${r.kegiatan}`.toLowerCase().includes(q)));
-
-    const groups = new Map();
-    rows.forEach(r => {
-        const k = `${r.jenis}||${r.program}||${r.kegiatan}`;
-        if (!groups.has(k)) groups.set(k, []);
-        groups.get(k).push(r);
-    });
-
-    const th = 'p-1.5 text-right', open = (q || only) ? 'open' : '';
-    let html = '';
-    groups.forEach(list => {
-        const s = progSum(list), f = list[0];
-        const body = list.map(r => {
-            const iss = progIssues(r);
-            const badge = iss.length ? `<span class="ml-1 bg-rose-100 text-rose-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full" title="${escapeHtml(iss.join('; '))}">⚠ ${escapeHtml(iss[0])}</span>` : '';
-            return `<tr class="border-b border-slate-100 text-xs text-slate-600">
-                <td class="p-1.5">${escapeHtml(r.sub)}</td>
-                <td class="p-1.5">${escapeHtml(r.uraian)}${badge}</td>
-                <td class="${th}">${progFmt(r.pagu)}</td><td class="${th}">${progFmt(r.serap)}</td><td class="${th}">${progFmt(r.silpa)}</td>
-                <td class="${th}">${progFmt(r.tdd)}</td><td class="${th}">${progFmt(r.ts)}</td><td class="${th}">${progFmt(r.sk)}</td>
-                <td class="p-1.5 text-[11px] text-slate-400">${escapeHtml(r.ket)}</td></tr>`;
-        }).join('');
-        html += `
-        <details class="border border-cyan-200 rounded-lg mb-2" ${open}>
-            <summary class="cursor-pointer bg-cyan-50 p-3 rounded-lg flex flex-wrap justify-between gap-x-4 gap-y-1 font-semibold text-cyan-800 text-sm">
-                <span>${escapeHtml(f.jenis.replace('BELANJA ', ''))} › ${escapeHtml(f.kegiatan)}
-                    <span class="block text-[10px] font-normal opacity-70">${escapeHtml(f.program)}</span></span>
-                <span class="whitespace-nowrap font-normal text-xs">Pagu: ${formatRp(s.pagu)} | Serapan: ${formatRp(s.serap)} (${progPct(s.serap, s.pagu).toFixed(1)}%) | SILPA: ${formatRp(s.silpa)}</span>
-            </summary>
-            <div class="overflow-x-auto p-2"><table class="w-full border-collapse">
-                <thead><tr class="bg-cyan-100 text-cyan-800 text-[10px] uppercase font-bold">
-                    <th class="p-1.5 text-left">Sub Kegiatan</th><th class="p-1.5 text-left">Uraian</th>
-                    <th class="${th}">Pagu</th><th class="${th}">Serapan</th><th class="${th}">SILPA</th>
-                    <th class="${th}">Tdk Dilaksanakan</th><th class="${th}">Tdk Selesai</th><th class="${th}">Sisa Kontrak</th><th class="p-1.5 text-left">Ket.</th>
-                </tr></thead><tbody>${body}</tbody></table></div>
-        </details>`;
-    });
-    document.getElementById('prognosis-groups').innerHTML = html || '<p class="text-slate-400 p-4">Tidak ada baris yang cocok.</p>';
-}
-
-        // FIX V: baca ?tahun=... dari URL (kalau ada) SEBELUM fetchData() pertama kali dipanggil,
-        // supaya request awal sudah langsung pakai tahun yang benar — bukan selalu default 2026
-        // dulu baru re-fetch.
-        populateBulanSelectors(); // harus sebelum deep-link ?bulan=Oktober-P diproses
-        (function initTahunFromUrl() {
-            const params = new URLSearchParams(window.location.search);
-            const tahunParam = params.get('tahun');
-            if (tahunParam && TAHUN_TERSEDIA.includes(tahunParam)) {
-                currentTahun = tahunParam;
-                document.getElementById('tahun-label').textContent = currentTahun;
-                document.title = `Dashboard Realisasi Anggaran BKD ${currentTahun}`;
-            }
-            initTahunSelector();
-        })();
-
-        fetchData();
-
-        // FIX #2: kalau dashboard dibuka lewat link yang sudah berisi ?tab=...&bulan=...,
-        // langsung arahkan ke tab & bulan tersebut. Tidak bergantung pada fetchData() selesai,
-        // karena data tabel bulanan diambil terpisah lewat fetchDetailBulan().
-        (function applyDeepLinkOnLoad() {
-            const params = new URLSearchParams(window.location.search);
-            const tab = params.get('tab');
-            const bulan = params.get('bulan');
-
-            if (tab && document.getElementById('tab-' + tab)) {
-                switchTab(tab);
-            }
-            if (bulan) {
-                const sel = document.getElementById('bulanSelector');
-                const isValidBulan = [...sel.options].some(opt => opt.value === bulan);
-                if (isValidBulan) {
-                    sel.value = bulan;
-                    fetchDetailBulan();
-                }
-            }
-        })();
-    </script>
+<script src="shared.js"></script>
+<script src="landing.js"></script>
 </body>
 </html>
