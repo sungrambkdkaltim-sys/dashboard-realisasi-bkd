@@ -104,6 +104,9 @@ const KETERANGAN_WEWENANG = {
 const classifyWewenang = (tahun, u, k, s) => WEWENANG[versiPemetaan(tahun)](u, k, s);
 const classifyPptk = (tahun, u, k, s) => PPTK[versiPemetaan(tahun)](u, k, s);
 
+// Tahun yang sudah punya data prognosis. Tahun lain menampilkan "masih dalam perhitungan".
+const TAHUN_PROGNOSIS = ['2026'];
+
 
 const UNIT_BKD_INDUK = '5.03.0.00.0.00.01.0000';
 
