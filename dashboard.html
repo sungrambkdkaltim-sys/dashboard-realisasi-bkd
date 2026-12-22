@@ -315,23 +315,16 @@
                         <div class="flex items-center justify-between mb-6 flex-wrap gap-2">
                             <h3 class="text-xl font-bold text-slate-700">Distribusi Kewenangan PA & KPA <span class="text-xs font-normal text-slate-400">(Juta Rupiah)</span></h3>
                             <!-- FIX #2: Badge peringatan kalau chart ini memakai data simulasi/fallback, bukan data asli sheet -->
-                            <span id="badge-simulasi" class="hidden items-center gap-1.5 bg-amber-100 text-amber-700 text-[11px] font-bold px-3 py-1.5 rounded-full">
-                                <i class="fas fa-flask"></i> DATA SIMULASI — kolom "Realisasi PA/KPA" belum tersedia di Sheet
-                            </span>
+                            
                         </div>
                         <p class="text-[11px] text-slate-400 -mt-4 mb-3"><i class="fas fa-circle-info mr-1"></i>Klik salah satu kartu untuk melihat rincian LRA sesuai wewenangnya.</p>
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                             <div onclick="showPaKpaDetail('PA')" class="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4 cursor-pointer hover:ring-2 hover:ring-indigo-300 transition"><p class="text-[10px] font-bold text-indigo-600 uppercase mb-1">PA</p><h4 id="val-pa" class="text-lg font-black text-indigo-700">-</h4></div>
                             <div onclick="showPaKpaDetail('KPA1')" class="bg-teal-50/50 border border-teal-100 rounded-xl p-4 cursor-pointer hover:ring-2 hover:ring-teal-300 transition"><p class="text-[10px] font-bold text-teal-600 uppercase mb-1">KPA 1</p><h4 id="val-kpa1" class="text-lg font-black text-teal-700">-</h4></div>
                             <div onclick="showPaKpaDetail('KPA2')" class="bg-pink-50/50 border border-pink-100 rounded-xl p-4 cursor-pointer hover:ring-2 hover:ring-pink-300 transition"><p class="text-[10px] font-bold text-pink-600 uppercase mb-1">KPA 2</p><h4 id="val-kpa2" class="text-lg font-black text-pink-700">-</h4></div>
-                            <div onclick="showPaKpaDetail('KPA3')" class="bg-amber-50/50 border border-amber-100 rounded-xl p-4 cursor-pointer hover:ring-2 hover:ring-amber-300 transition"><p class="text-[10px] font-bold text-amber-600 uppercase mb-1">KPA 3</p><h4 id="val-kpa3" class="text-lg font-black text-amber-700">-</h4></div>
+                            <div id="card-kpa3" onclick="showPaKpaDetail('KPA3')" class="bg-amber-50/50 border border-amber-100 rounded-xl p-4 cursor-pointer hover:ring-2 hover:ring-amber-300 transition"><p class="text-[10px] font-bold text-amber-600 uppercase mb-1">KPA 3</p><h4 id="val-kpa3" class="text-lg font-black text-amber-700">-</h4></div>
                         </div>
-                        <div class="text-[11px] text-slate-400 leading-relaxed mb-6 space-y-0.5">
-                            <p><span class="font-semibold text-slate-500">PA:</span> Khusus "Penyediaan Gaji dan Tunjangan ASN"</p>
-                            <p><span class="font-semibold text-slate-500">KPA 1:</span> Bidang PPI ASN, Bidang Pengembangan ASN dan Sekretariat</p>
-                            <p><span class="font-semibold text-slate-500">KPA 2:</span> Bidang Pembinaan ASN dan Bidang Mutasi ASN</p>
-                            <p><span class="font-semibold text-slate-500">KPA 3:</span> UPTD Penilaian Kompetensi ASN</p>
-                        </div>
+                        <div id="pakpa-legend" class="text-[11px] text-slate-400 leading-relaxed mb-6 space-y-0.5"></div>
                         <div class="h-80 relative">
                             <canvas id="paKpaChart"></canvas>
                         </div>
@@ -547,8 +540,10 @@
         // Ringkasan Eksekutif mengendalikan seluruh dashboard (semua tab, semua chart).
         // TAHUN_TERSEDIA dipakai untuk isi dropdown; tambah tahun baru cukup tambah di sini
         // (setelah sheet-nya dibuat di Google Sheets, lihat catatan di Code.gs).
-        const TAHUN_TERSEDIA = ['2025', '2026'];
-        let currentTahun = '2026';
+        const TAHUN_TERSEDIA = ['2025', '2026', '2027'];
+        // Ikuti tahun kalender; tahun di luar daftar -> tahun terbaru
+        const tahunKalender = String(new Date().getFullYear());
+        let currentTahun = TAHUN_TERSEDIA.includes(tahunKalender) ? tahunKalender : TAHUN_TERSEDIA.at(-1);
 
         // Semua request ke Apps Script HARUS lewat sini, supaya parameter tahun otomatis
         // ikut terkirim — tidak perlu tambah manual di tiap tempat yang fetch.
@@ -601,6 +596,7 @@
         // ada bagian yang "ketinggalan" menampilkan data tahun lama.
         async function changeTahun() {
             currentTahun = document.getElementById('tahunSelector').value;
+            applyWewenangUI();
             document.getElementById('tahun-label').textContent = currentTahun;
             document.title = `Dashboard Realisasi Anggaran BKD ${currentTahun}`;
             updateUrlState({ tahun: currentTahun });
@@ -621,6 +617,13 @@
 
             // Sama untuk chart Komparasi per Bidang.
             if (komparasiChartInstance) { await loadKomparasiBidang(); }
+        }
+
+        function applyWewenangUI() {
+            const ket = KETERANGAN_WEWENANG[versiPemetaan(currentTahun)];
+            document.getElementById('pakpa-legend').innerHTML = ket
+                .map(([k, d]) => `<p><span class="font-semibold text-slate-500">${k}:</span> ${d}</p>`).join('');
+            document.getElementById('card-kpa3').classList.toggle('hidden', ket.length < 4); // 2027: tidak ada KPA 3
         }
 
         function switchTab(tabId) {
@@ -742,7 +745,8 @@
                     ? data.filter(row => String(getVal(row, 'Bulan') || '').trim().split('-')[0] === bulanIni)
                     : [];
                 let latestData = kandidat.length ? kandidat[kandidat.length - 1] : null; // "Oktober-P" menang atas "Oktober"
-                if (!latestData) latestData = data[data.length - 1]; // fallback: baris terakhir sheet
+                // Tahun lampau -> bulan terakhir berisi realisasi; tahun belum berjalan -> Januari
+                if (!latestData) latestData = [...data].reverse().find(r => parseNumber(getVal(r, 'Realisasi')) > 0) || data[0];
                 const totalPersen = parseNumber(getVal(latestData, 'Persentase'));
                 latestBulanName = getVal(latestData, 'Bulan') || ''; // FIX B: dipakai default bulan saat klik kartu PA/KPA
 
@@ -776,15 +780,7 @@
                 let k2 = data.map(row => parseNumber(getVal(row, 'Realisasi KPA 2')) / 1000000);
                 let k3 = data.map(row => parseNumber(getVal(row, 'Realisasi KPA 3')) / 1000000);
 
-                // FIX #2: tandai & tampilkan badge kalau kolom PA/KPA belum ada di Sheet, jangan diam-diam pakai angka contoh
-                const badge = document.getElementById('badge-simulasi');
-                if (pa.every(v => v === 0)) {
-                    pa = [1200,1200,1250,1200,1300,1200]; k1 = [500,400,2500,1100,600,1500];
-                    k2 = [681,455,3651,1677,466,1183]; k3 = uptdBulanan;
-                    badge.classList.remove('hidden'); badge.classList.add('flex');
-                } else {
-                    badge.classList.add('hidden'); badge.classList.remove('flex');
-                }
+                // Tanpa data simulasi: kolom PA/KPA kosong ditampilkan apa adanya (0).
 
                 // FIX G: bug yang sama seperti "Ringkasan Eksekutif" kemarin — sebelumnya kartu PA/KPA
                 // ambil elemen TERAKHIR array (pa[pa.length-1], dst.), padahal itu bisa jadi baris bulan
@@ -900,20 +896,6 @@
         // bahan evaluasi/rapat (siapa PPTK penanggung jawab kegiatan apa). Berdasarkan kolom
         // "PPTK Bidang" di dokumen pemetaan resmi. PA sendiri tidak punya nomor PPTK di dokumen
         // (langsung di bawah PA), begitu juga KPA3/UPTD (seluruhnya "PPTK 7").
-        function classifyPptk(currentUnit, currentKegiatan, currentSubKegiatan) {
-            if (currentUnit === 'UPTD') return 'PPTK 7 — UPTD';
-            if (currentUnit !== 'BKD') return null;
-            if (currentSubKegiatan === PA_SUBKEGIATAN) return 'PA — Gaji ASN';
-            if (currentSubKegiatan === KPA2_EXCEPTION_SUBKEGIATAN) return 'PPTK 6 — Pembinaan ASN';
-            if (currentKegiatan === '5.03.01.1.01') return 'PPTK 1 — Sekretariat';
-            if (['5.03.01.1.02','5.03.01.1.03','5.03.01.1.06','5.03.01.1.08','5.03.01.1.09'].includes(currentKegiatan)) return 'PPTK 2 — Sekretariat';
-            if (currentKegiatan === '5.03.02.1.01') return 'PPTK 3 — PPI ASN';
-            if (currentKegiatan === '5.03.02.1.03') return 'PPTK 4 — Pengembangan ASN';
-            if (currentKegiatan === '5.03.02.1.02') return 'PPTK 5 — Mutasi ASN';
-            if (currentKegiatan === '5.03.02.1.04') return 'PPTK 6 — Pembinaan ASN';
-            return 'Lainnya';
-        }
-
         // FIX C/O: sama seperti klasifikasi PA/KPA per baris, tapi sekalian mengelompokkan baris
         // yang cocok ke dalam struktur berjenjang PPTK -> Kegiatan -> Sub Kegiatan (masing-masing
         // dengan subtotal) supaya rapat evaluasi bisa langsung lihat siapa pegang kegiatan apa.
@@ -935,17 +917,10 @@
 
                 if (!getRowMeta(kode).isDetail) continue;
 
-                let cat = null;
-                if (currentUnit === 'UPTD') cat = 'KPA3';
-                else if (currentUnit === 'BKD') {
-                    if (currentSubKegiatan === PA_SUBKEGIATAN) cat = 'PA';
-                    else if (currentSubKegiatan === KPA2_EXCEPTION_SUBKEGIATAN) cat = 'KPA2';
-                    else if (KPA2_KEGIATAN.includes(currentKegiatan)) cat = 'KPA2';
-                    else if (currentKegiatan.startsWith('5.03.01') || currentKegiatan === '5.03.02.1.01' || currentKegiatan === '5.03.02.1.03') cat = 'KPA1';
-                }
+                const cat = classifyWewenang(currentTahun, currentUnit, currentKegiatan, currentSubKegiatan);
                 if (cat !== kategori) continue;
 
-                const pptk = classifyPptk(currentUnit, currentKegiatan, currentSubKegiatan);
+                const pptk = classifyPptk(currentTahun, currentUnit, currentKegiatan, currentSubKegiatan);
                 const pagu = parseNumber(row[2]);
                 const realisasi = parseNumber(row[3]);
                 const sisa = parseNumber(row[4]);
@@ -1868,14 +1843,12 @@ function renderPrognosisDetail() {
         // dulu baru re-fetch.
         populateBulanSelectors(); // harus sebelum deep-link ?bulan=Oktober-P diproses
         (function initTahunFromUrl() {
-            const params = new URLSearchParams(window.location.search);
-            const tahunParam = params.get('tahun');
-            if (tahunParam && TAHUN_TERSEDIA.includes(tahunParam)) {
-                currentTahun = tahunParam;
-                document.getElementById('tahun-label').textContent = currentTahun;
-                document.title = `Dashboard Realisasi Anggaran BKD ${currentTahun}`;
-            }
+            const tahunParam = new URLSearchParams(window.location.search).get('tahun');
+            if (TAHUN_TERSEDIA.includes(tahunParam)) currentTahun = tahunParam;
+            document.getElementById('tahun-label').textContent = currentTahun;
+            document.title = `Dashboard Realisasi Anggaran BKD ${currentTahun}`;
             initTahunSelector();
+            applyWewenangUI();
         })();
 
         fetchData();
