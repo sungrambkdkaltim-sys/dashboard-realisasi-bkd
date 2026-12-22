@@ -1,6 +1,6 @@
 # Dashboard Realisasi Anggaran BKD Provinsi Kalimantan Timur
 
-Dashboard web untuk memantau realisasi anggaran Badan Kepegawaian Daerah (BKD) Provinsi Kalimantan Timur: pagu, realisasi, sisa anggaran, rincian LRA bulanan, capaian per wewenang, dan prognosis SILPA.
+Dashboard web untuk memantau realisasi anggaran Badan Kepegawaian Daerah (BKD) Provinsi Kalimantan Timur: pagu, realisasi, sisa anggaran, rincian LRA bulanan, capaian per wewenang, dan prognosis SILPA. Mendukung tahun anggaran 2025, 2026, dan 2027.
 
 **Demo:** https://sungrambkdkaltim-sys.github.io/dashboard-realisasi-bkd/
 
@@ -21,10 +21,16 @@ Dashboard web untuk memantau realisasi anggaran Badan Kepegawaian Daerah (BKD) P
 
 ## Fitur
 
-**Ringkasan Eksekutif**
-- Kartu Pagu, Realisasi, Sisa, dan Serapan (%) untuk bulan berjalan.
+**Landing page (`index.html`)**
+- Ringkasan angka terbaru, grafik tren bulanan, serapan per bidang, dan kewenangan PA/KPA.
+- Otomatis memakai tahun kalender; bila realisasinya belum diinput (mis. awal Januari), memakai tahun sebelumnya.
+- Semua tautan ke dashboard membawa tahun yang sedang ditampilkan.
+- Bila gagal memuat data, angka bawaan HTML tetap tampil.
+
+**Dashboard: Ringkasan Eksekutif**
+- Kartu Pagu, Realisasi, Sisa, dan Serapan (%) untuk bulan berjalan. Untuk tahun lampau dipakai bulan terakhir yang berisi realisasi; untuk tahun yang belum berjalan dipakai Januari.
 - Penanda APBD Perubahan (APBD-P) beserta selisihnya terhadap pagu murni.
-- Pemilih tahun (2025 dan 2026) yang berlaku untuk seluruh dashboard.
+- Pemilih tahun (2025, 2026, 2027) yang berlaku untuk seluruh dashboard. Tahun awal mengikuti tahun kalender.
 - Auto-refresh 5 menit (opsional), cocok untuk layar monitor.
 
 **Tab**
@@ -34,9 +40,9 @@ Dashboard web untuk memantau realisasi anggaran Badan Kepegawaian Daerah (BKD) P
 | Overview | Tren realisasi (miliar rupiah) dan persentase serapan per bulan |
 | Kurva Target | Kurva S: target vs realisasi |
 | Realisasi per Unit | Grafik dan tabel Pagu/Realisasi/Sisa untuk 6 Bidang |
-| Capaian PA/KPA | Rincian berjenjang PPTK → Kegiatan → Sub Kegiatan, cetak dan Excel per PPTK |
+| Capaian PA/KPA | Rincian berjenjang PPTK → Kegiatan → Sub Kegiatan, cetak dan Excel per PPTK. Pemetaan berbeda per tahun anggaran |
 | Rincian LRA Bulanan | Tabel LRA lengkap, pencarian, unduh Excel, cetak |
-| Prognosis | Proyeksi serapan dan SILPA per kondisi (snapshot), data 2026 |
+| Prognosis | Proyeksi serapan dan SILPA per kondisi (snapshot). Hanya untuk tahun di `TAHUN_PROGNOSIS` (saat ini 2026); tahun lain menampilkan "masih dalam perhitungan" |
 
 **Kontrol kualitas data**
 - Baris dengan Realisasi > Pagu ditandai merah.
@@ -46,7 +52,7 @@ Dashboard web untuk memantau realisasi anggaran Badan Kepegawaian Daerah (BKD) P
 **Antarmuka**
 - Responsif, dengan mode gelap/terang.
 - Klik titik atau batang grafik untuk membuka rincian bulan tersebut.
-- Tautan langsung ke tampilan tertentu: `?tahun=2026&tab=tabel&bulan=Juli`.
+- Tautan langsung ke tampilan tertentu: `dashboard.html?tahun=2027&tab=tabel&bulan=Januari`.
 - Hasil pencarian tetap menampilkan baris Program/Kegiatan/Sub Kegiatan sebagai konteks, dengan subtotal dihitung ulang.
 
 ## Arsitektur
@@ -55,7 +61,7 @@ Dashboard web untuk memantau realisasi anggaran Badan Kepegawaian Daerah (BKD) P
 flowchart LR
     A[SIPD Kemendagri] -->|input manual| B[Google Sheets]
     B --> C[Google Apps Script Web App]
-    C -->|JSON| D[index.html di GitHub Pages]
+    C -->|JSON| D[index.html + dashboard.html di GitHub Pages]
 ```
 
 | Lapisan | Teknologi |
@@ -63,7 +69,7 @@ flowchart LR
 | Frontend | HTML, JavaScript, Tailwind CSS (CDN) |
 | Grafik | Chart.js |
 | Ekspor Excel | ExcelJS (LRA bulanan berformat), SheetJS (per PPTK) |
-| Ikon dan font | Font Awesome, Outfit (Google Fonts) |
+| Ikon dan font | Font Awesome, Outfit dan Inter (Google Fonts) |
 | Backend | Google Apps Script (`Code.gs`) |
 | Basis data | Google Sheets |
 | Hosting | GitHub Pages |
@@ -71,9 +77,10 @@ flowchart LR
 Tidak ada proses build.
 
 **Perilaku backend**
-- Cache memakai `CacheService` (TTL 5 menit), dibersihkan lewat `onEdit`.
+- Cache memakai `CacheService` (30 menit) per sheet. Cache sheet yang diedit dihapus otomatis lewat `onEdit`.
+- Cache prognosis hanya 5 menit, karena `onEdit` tidak menangkap edit di spreadsheet lain.
 - Rentang baris dibaca dinamis dengan `getLastRow()`.
-- Waktu pembaruan data dicatat di sel `Z1`.
+- Waktu pembaruan data dicatat di sel `Z1` pada sheet `Master_Realisasi*`.
 
 **Ketahanan frontend:** permintaan yang gagal dicoba ulang otomatis hingga 2 kali dengan jeda bertahap.
 
@@ -81,33 +88,49 @@ Tidak ada proses build.
 
 ```
 .
-├── index.html      # Seluruh tampilan dan logika dashboard
-├── logo-bkd.png    # Gambar pratinjau saat tautan dibagikan
+├── index.html        # Landing page
+├── landing.js        # Pengisian data landing page
+├── dashboard.html    # Dashboard (tampilan dan logika)
+├── shared.js         # Logika bersama: SCRIPT_URL, parser, pemetaan PA/KPA/PPTK/Bidang
+├── logo-bkd.png      # Gambar pratinjau saat tautan dibagikan
+├── logo-header.png   # Logo navbar dan footer landing page
 └── README.md
 ```
+
+`Code.gs` berada di proyek Apps Script, bukan di repositori ini.
 
 ## Struktur Data
 
 Data bersumber dari [SIPD Kemendagri](https://sipd.kemendagri.go.id/penatausahaan/dashboard) dan dimasukkan secara manual ke Google Sheets.
 
-### Sheet `Master_Realisasi`
+### Penamaan sheet per tahun
 
-Satu baris per bulan. Nama kolom:
+| Tahun | Master | Sheet bulanan |
+|---|---|---|
+| 2026 | `Master_Realisasi` | `Januari` … `Desember` |
+| Tahun lain (2025, 2027, dst.) | `Master_Realisasi_<tahun>` | `<tahun>-Januari` … `<tahun>-Desember` |
+
+Nama sheet harus persis. Pada 2026, Oktober memiliki dua snapshot: `Oktober` (murni) dan `Oktober-P` (perubahan).
+
+### Sheet Master
+
+Satu baris per bulan. Dashboard mencocokkan nama kolom secara longgar (tidak peka huruf besar/kecil, boleh ada tambahan seperti `(%)` atau `(Rp)`).
 
 | Kolom | Keterangan |
 |---|---|
-| `Bulan` | `Januari` s.d. `Desember`, serta `Oktober-P` |
+| `Bulan` | `Januari` s.d. `Desember`, serta `Oktober-P` bila ada |
 | `Pagu`, `Realisasi`, `Sisa` | Nilai rupiah |
 | `Persentase` | Serapan (%) |
 | `Target` | Target kumulatif (%) untuk Kurva S |
 | `Realisasi BKD`, `Realisasi UPTD` | Realisasi per unit |
-| `Realisasi PA`, `Realisasi KPA 1`, `Realisasi KPA 2`, `Realisasi KPA 3` | Realisasi per wewenang |
+| `Realisasi PA`, `Realisasi KPA 1`, `Realisasi KPA 2` | Realisasi per wewenang |
+| `Realisasi KPA 3` | Hanya untuk tahun dengan pemetaan v2026 (2025 dan 2026). Dihapus untuk 2027 |
 | `Status Anggaran` | Opsional. Isi `Perubahan` untuk APBD-P |
 | `Pagu Murni` | Opsional. Pagu sebelum perubahan |
 
-### Sheet bulanan
+Pada pemetaan v2027, `Realisasi KPA 1` diisi realisasi BKD induk di luar Penyediaan Gaji dan Tunjangan ASN, dan `Realisasi KPA 2` diisi realisasi UPTD.
 
-Nama sheet memakai nama bulan (`Januari`, `Februari`, dan seterusnya). Oktober memiliki dua snapshot: `Oktober` (murni) dan `Oktober-P` (perubahan).
+### Sheet bulanan
 
 | Baris | Isi |
 |---|---|
@@ -135,7 +158,7 @@ Hanya baris rincian belanja yang dijumlahkan, sehingga tidak terjadi hitung gand
 
 ### Data Prognosis
 
-Setiap tab pada spreadsheet prognosis mewakili satu kondisi (snapshot).
+Setiap tahun anggaran yang memiliki prognosis punya spreadsheet sendiri (ID didaftarkan di `PROGNOSIS_SS_IDS` pada `Code.gs`). Setiap tab mewakili satu kondisi (snapshot).
 
 | Kolom | Isi |
 |---|---|
@@ -148,7 +171,7 @@ Setiap tab pada spreadsheet prognosis mewakili satu kondisi (snapshot).
 | P | Sisa kontrak |
 | M, O, Q | Keterangan |
 
-Pembacaan berhenti pada baris `TOTAL` di kolom B.
+Pembacaan berhenti pada baris `TOTAL` di kolom B. Tahun yang tidak ada di `TAHUN_PROGNOSIS` (`shared.js`) menampilkan kartu "masih dalam perhitungan" di dashboard dan landing page, tanpa memanggil backend. Format prognosis tahun baru belum tentu sama dengan 2026; sesuaikan `parsePrognosis` bila berbeda.
 
 ## API Apps Script
 
@@ -156,41 +179,41 @@ Semua permintaan memakai `GET` dengan parameter `tahun`.
 
 | Parameter tambahan | Respons |
 |---|---|
-| (tidak ada) | Data `Master_Realisasi`: array, atau `{ data, updatedAt }` |
+| (tidak ada) | Data Master: array, atau `{ data, updatedAt }` |
 | `bulan=Juli` | Array 2 dimensi isi sheet bulanan |
-| `mode=prognosis` | Daftar `[{ sheet, kondisi }]` |
+| `mode=prognosis` | Daftar `[{ sheet, kondisi }]` untuk tahun tersebut |
 | `mode=prognosis&sheet=…` | `{ data }` isi tab prognosis |
 
-Bila gagal, respons berisi `{ error }`.
+Bila gagal (termasuk sheet atau prognosis tahun itu belum ada), respons berisi `{ error }`.
 
 ## Pemetaan PA/KPA, PPTK, dan Bidang
 
-Data tidak memiliki penanda wewenang. Aplikasi membaca tabel berurutan dari atas ke bawah sambil mengingat unit, kegiatan, dan sub kegiatan yang sedang dilalui.
+Data tidak memiliki penanda wewenang. Aplikasi membaca tabel berurutan dari atas ke bawah sambil mengingat unit, kegiatan, dan sub kegiatan yang sedang dilalui. Pemetaan wewenang dan PPTK berbeda per tahun anggaran (`versiPemetaan` di `shared.js`: **v2026** untuk 2025–2026, **v2027** untuk 2027 dan seterusnya). Pemetaan Bidang sama untuk semua tahun.
 
 Kode unit: BKD induk `5.03.0.00.0.00.01.0000`, UPTD `5.03.0.00.0.00.01.0002`.
 
-**Wewenang**
+### Wewenang
 
-| Wewenang | Cakupan |
-|---|---|
-| PA | Penyediaan Gaji dan Tunjangan ASN (`5.03.01.1.02.0001`) |
-| KPA 1 | Sekretariat, PPI ASN, Pengembangan ASN |
-| KPA 2 | Mutasi ASN, Pembinaan ASN |
-| KPA 3 | UPTD Penilaian Kompetensi ASN |
+| Wewenang | v2026 | v2027 |
+|---|---|---|
+| PA | Penyediaan Gaji dan Tunjangan ASN (`5.03.01.1.02.0001`) | Sama |
+| KPA 1 | Sekretariat, PPI ASN, Pengembangan ASN | Seluruh BKD induk selain PA (Sekretariat, PPI, Pengembangan, Mutasi, Pembinaan) |
+| KPA 2 | Mutasi ASN, Pembinaan ASN | Seluruh UPTD |
+| KPA 3 | UPTD Penilaian Kompetensi ASN | Tidak ada |
 
-**PPTK**
+### PPTK
 
-| PPTK | Kegiatan |
-|---|---|
-| 1 (Sekretariat) | `5.03.01.1.01` |
-| 2 (Sekretariat) | `5.03.01.1.02` (selain gaji ASN), `.03`, `.06`, `.08`, `.09` |
-| 3 (PPI ASN) | `5.03.02.1.01` |
-| 4 (Pengembangan ASN) | `5.03.02.1.03` |
-| 5 (Mutasi ASN) | `5.03.02.1.02` |
-| 6 (Pembinaan ASN) | `5.03.02.1.04` |
-| 7 (UPTD) | Seluruh kegiatan UPTD |
+| PPTK | v2026 | v2027 |
+|---|---|---|
+| 1 | Sekretariat: `5.03.01.1.01` | Sekretariat: seluruh kegiatan `5.03.01` |
+| 2 | Sekretariat: `5.03.01.1.02` (selain gaji ASN), `.03`, `.06`, `.08`, `.09` | PPI ASN: `5.03.02.1.01` |
+| 3 | PPI ASN: `5.03.02.1.01` | Pengembangan ASN: `5.03.02.1.03` |
+| 4 | Pengembangan ASN: `5.03.02.1.03` | Mutasi ASN: `5.03.02.1.02` |
+| 5 | Mutasi ASN: `5.03.02.1.02` | Pembinaan ASN: `5.03.02.1.04` dan sub kegiatan `5.03.02.1.01.0008` |
+| 6 | Pembinaan ASN: `5.03.02.1.04` dan sub kegiatan `5.03.02.1.01.0008` | UPTD: seluruh kegiatan UPTD |
+| 7 | UPTD: seluruh kegiatan UPTD | Tidak ada |
 
-**Pengecualian:** sub kegiatan `5.03.02.1.01.0008` masuk PPTK 6, KPA 2, dan Bidang Pembinaan ASN.
+**Pengecualian:** sub kegiatan `5.03.02.1.01.0008` selalu masuk Bidang Pembinaan ASN. Pada v2026 ia juga masuk KPA 2; pada v2027 ia masuk KPA 1.
 
 **Bidang:** Sekretariat, PPI ASN, Mutasi ASN, Pengembangan ASN, Pembinaan ASN, UPTD.
 
@@ -198,9 +221,9 @@ Kode unit: BKD induk `5.03.0.00.0.00.01.0000`, UPTD `5.03.0.00.0.00.01.0002`.
 
 1. **Google Sheets:** siapkan sheet sesuai [Struktur Data](#struktur-data).
 2. **Apps Script:** pasang `Code.gs`, lalu **Deploy → New deployment → Web app** dengan akses **Anyone**.
-3. **Frontend:** ganti nilai `SCRIPT_URL` di `index.html` dengan URL web app Anda.
+3. **Frontend:** ganti nilai `SCRIPT_URL` di `shared.js` dengan URL web app Anda.
 4. **GitHub Pages:** unggah berkas, lalu buka **Settings → Pages** dan pilih branch yang dipakai.
-5. **Meta tag:** bila domain berubah, sesuaikan `og:url`, `og:image`, dan `twitter:image`.
+5. **Meta tag:** bila domain berubah, sesuaikan `og:url`, `og:image`, dan `twitter:image` di `index.html` dan `dashboard.html`.
 
 Untuk uji lokal:
 
@@ -212,16 +235,16 @@ Lalu buka `http://localhost:8000`.
 
 ## Pemeliharaan
 
-**Memperbarui data:** isi sheet bulanan, lalu perbarui baris bulan terkait di `Master_Realisasi`.
+**Memperbarui data:** isi sheet bulanan, lalu perbarui baris bulan terkait di Master tahun tersebut.
 
 **Menambah tahun anggaran:**
-1. Siapkan sheet tahun baru dan sesuaikan `Code.gs`.
-2. Tambahkan tahun ke `TAHUN_TERSEDIA` di `index.html`.
-3. Ubah nilai awal `currentTahun`.
-4. Perbarui teks tahun yang ditulis langsung: `<title>`, meta description, Open Graph, dan keterangan tab Prognosis.
-5. Periksa apakah kode Program/Kegiatan berubah. Bila ya, perbarui pemetaan.
+1. Siapkan `Master_Realisasi_<tahun>` dan `<tahun>-Januari` … `<tahun>-Desember`. `Code.gs` tidak perlu diubah.
+2. Tambahkan tahun ke `TAHUN_TERSEDIA` di `dashboard.html`.
+3. Periksa apakah kode Program/Kegiatan atau pembagian wewenang berubah dibanding tahun sebelumnya. Bila ya, tambahkan versi pemetaan baru (lihat di bawah). Bila pembagiannya sama dengan versi terakhir, cukup sesuaikan ambang di `versiPemetaan`.
+4. Prognosis (opsional): buat spreadsheet prognosisnya, tambahkan ID ke `PROGNOSIS_SS_IDS` di `Code.gs`, dan tambahkan tahunnya ke `TAHUN_PROGNOSIS` di `shared.js`. Cek dulu apakah formatnya sama dengan `parsePrognosis`.
+5. Perbarui teks tahun yang ditulis langsung: `<title>`, meta description, dan Open Graph.
 
-**Mengubah pemetaan:** periksa fungsi `classifyPptk`, `computePaKpaBreakdown`, dan `classifyBidang`, serta konstanta di dekatnya.
+**Mengubah pemetaan:** ubah `WEWENANG`, `PPTK`, dan `KETERANGAN_WEWENANG` di `shared.js`. Untuk struktur baru, tambahkan versi baru (mis. `v2028`) dan sesuaikan `versiPemetaan`; jangan mengubah versi lama agar data tahun lampau tetap benar. Pemetaan Bidang ada di `classifyBidang`.
 
 **Memperbarui backend:** gunakan **Deploy → Manage deployments → Edit → New version** agar URL tidak berubah.
 
@@ -234,10 +257,12 @@ Lalu buka `http://localhost:8000`.
 ## Keterbatasan
 
 - Data diinput manual, jadi akurasinya bergantung pada proses input. Ini bukan data real-time dari SIPD.
-- Jika seluruh kolom `Realisasi PA` bernilai kosong atau nol, grafik PA/KPA menampilkan **angka simulasi** dengan label peringatan.
+- Bila kolom `Realisasi PA/KPA` kosong, grafik PA/KPA menampilkan nol (tidak ada data simulasi).
+- Awal tahun, sebelum realisasi diinput, dashboard menampilkan nol; landing page memakai tahun sebelumnya sampai realisasi terisi.
+- Prognosis hanya tersedia untuk tahun di `TAHUN_PROGNOSIS`; 2027 menunggu prognosis pertengahan tahun.
 - Auto-refresh hanya memperbarui ringkasan dan grafik utama.
 - Unduhan Excel LRA berisi seluruh data bulan, bukan hasil pencarian.
-- Pemetaan wewenang ditulis langsung di kode.
+- Pemetaan wewenang ditulis langsung di kode (`shared.js`).
 - Pustaka dimuat dari CDN, sehingga memerlukan koneksi internet.
 
 ## Pemecahan Masalah
@@ -245,13 +270,14 @@ Lalu buka `http://localhost:8000`.
 | Gejala | Yang perlu diperiksa |
 |---|---|
 | "Gagal Memuat Data" | `SCRIPT_URL` dan akses web app (**Anyone**) |
-| Data lama masih tampil | Cache 5 menit, atau deployment belum versi terbaru |
+| "Data '…' tidak ditemukan" | Nama sheet tahun tersebut harus persis sesuai [penamaan](#penamaan-sheet-per-tahun) |
+| Data lama masih tampil | Cache, atau deployment belum versi terbaru |
 | Bulan tidak bisa dimuat | Nama sheet harus sama persis |
-| Selisih pada rekonsiliasi | `Master_Realisasi` dan sheet bulanan belum sinkron |
-| Prognosis gagal dimuat | Deploy versi terbaru Apps Script dan cek format kolom |
+| Selisih pada rekonsiliasi | Master dan sheet bulanan belum sinkron |
+| Kartu PA/KPA tidak sama dengan rincian | Kolom `Realisasi KPA 1/2` di Master belum sesuai pemetaan tahun itu |
+| Prognosis gagal dimuat | Deploy versi terbaru Apps Script, cek format kolom, dan cek ID di `PROGNOSIS_SS_IDS` |
 
 ## Rencana Pengembangan
 
-- Landing page sebagai `index.html`, dengan angka terisi otomatis.
-- Dashboard dipindah ke `dashboard.html`.
-- Logika bersama dipisah ke `shared.js`.
+- Prognosis 2027, setelah snapshot pertama tersedia dan formatnya diketahui.
+- Pemilih tahun di landing page.
