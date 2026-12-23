@@ -43,6 +43,7 @@ Dashboard web untuk memantau realisasi anggaran Badan Kepegawaian Daerah (BKD) P
 | Capaian PA/KPA | Rincian berjenjang PPTK → Kegiatan → Sub Kegiatan, cetak dan Excel per PPTK. Pemetaan berbeda per tahun anggaran |
 | Rincian LRA Bulanan | Tabel LRA lengkap, pencarian, unduh Excel, cetak |
 | Prognosis | Proyeksi serapan dan SILPA per kondisi (snapshot). Hanya untuk tahun di `TAHUN_PROGNOSIS` (saat ini 2026); tahun lain menampilkan "masih dalam perhitungan" |
+| Perbandingan | Pagu dan realisasi antar tahun per kode rekening, grafik, dan unduh Excel |
 
 **Kontrol kualitas data**
 - Baris dengan Realisasi > Pagu ditandai merah.
@@ -92,6 +93,7 @@ Tidak ada proses build.
 ├── landing.js        # Pengisian data landing page
 ├── dashboard.html    # Dashboard (tampilan dan logika)
 ├── shared.js         # Logika bersama: SCRIPT_URL, parser, pemetaan PA/KPA/PPTK/Bidang
+├── perbandingan.js   # Tab Perbandingan antar tahun
 ├── logo-bkd.png      # Gambar pratinjau saat tautan dibagikan
 ├── logo-header.png   # Logo navbar dan footer landing page
 └── README.md
