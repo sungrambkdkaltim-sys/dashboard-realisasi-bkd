@@ -227,6 +227,7 @@
                 <!-- MENU BARU: RINCIAN BULANAN -->
                 <button id="btn-tabel" onclick="switchTab('tabel')" class="tab-btn pb-4 text-sm font-bold border-b-4 border-transparent text-slate-400 hover:text-secondary whitespace-nowrap"><i class="fas fa-table mr-2"></i>Rincian LRA Bulanan</button>
                 <button id="btn-prognosis" onclick="switchTab('prognosis')" class="tab-btn pb-4 text-sm font-bold border-b-4 border-transparent text-slate-400 hover:text-secondary whitespace-nowrap"><i class="fas fa-binoculars mr-2"></i>Prognosis</button>
+                <button id="btn-perbandingan" onclick="switchTab('perbandingan')" class="tab-btn pb-4 text-sm font-bold border-b-4 border-transparent text-slate-400 hover:text-secondary whitespace-nowrap"><i class="fas fa-code-compare mr-2"></i>Perbandingan</button>
             </div>
 
             <!-- Konten Tabs -->
@@ -464,6 +465,9 @@
                     </div>
                 </div>
 
+
+<!-- TAB 7: PERBANDINGAN ANTAR TAHUN -->
+<div id="tab-perbandingan" class="tab-content hidden"></div>
 
 <!-- TAB 6: PROGNOSIS -->
 <div id="tab-prognosis" class="tab-content hidden no-print">
@@ -1885,5 +1889,6 @@ function renderPrognosisDetail() {
             }
         })();
     </script>
+    <script src="perbandingan.js"></script>
 </body>
 </html>
