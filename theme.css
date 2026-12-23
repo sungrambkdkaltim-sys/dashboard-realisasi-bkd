@@ -1,0 +1,75 @@
+/* theme.css: lapisan tampilan dashboard. Logika & data tidak disentuh.
+   Muat SETELAH <style> bawaan. Semua di dalam @media screen agar cetak tetap sama. */
+@media screen {
+  /* 1. Token warna (senada dengan landing page) */
+  :root {
+    --bg: #f3f5f1; --card: #fff; --line: #e2e7de; --text: #10150d; --muted: #5d6757;
+    --accent: #2f6b12; --soft: #eaf4e3; --ink: #10150d; --lime: #93f942;
+  }
+  html.dark {
+    --bg: #0c100a; --card: #151a12; --line: #2a3224; --text: #f3f6f0; --muted: #9ba595;
+    --accent: #93f942; --soft: #222d1a; --ink: #1d2516;
+  }
+
+  /* 2. Dasar */
+  html body, html.dark body {
+    background: var(--bg);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums; /* angka rata & mudah dibandingkan */
+  }
+  html .glass-card, html.dark .glass-card {
+    background: var(--card); border: 1px solid var(--line);
+    box-shadow: none; backdrop-filter: none; /* lebih ringan dirender */
+    transition: none;
+  }
+  html.dark .bg-white, html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: var(--card) !important; }
+  html.dark .border-slate-200, html.dark .border-slate-300, html.dark .border-gray-100 { border-color: var(--line) !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* 3. Navbar */
+  body > nav.no-print { background: #10150d; border-bottom: 3px solid var(--lime); box-shadow: none; }
+  body > nav .fa-chart-pie { color: var(--lime); }
+  body > nav .text-2xl { font-size: clamp(1rem, 3.5vw, 1.35rem); }
+
+  /* 4. Kartu ringkasan */
+  #main-content > .grid { gap: 14px; margin-bottom: 24px; }
+  #main-content > .grid > .glass-card { border-radius: 16px; padding: 20px; min-width: 0; }
+  #main-content > .grid .rounded-xl { display: none; } /* ikon dekoratif */
+  #main-content > .grid .relative.z-10 > div:first-child { min-width: 0; }
+  #main-content > .grid p { text-transform: none; letter-spacing: 0; }
+  #main-content > .grid h3 { font-size: clamp(1.2rem, 1.8vw, 1.55rem); font-weight: 700; letter-spacing: -.02em; }
+  #main-content #val-realisasi { color: var(--accent) !important; }
+
+  /* Serapan = satu-satunya kartu yang menonjol */
+  #main-content > .grid > .glass-card:last-child { background: var(--ink); border-color: var(--ink); }
+  #main-content > .grid > .glass-card:last-child p { color: #c9d2c4 !important; }
+  #main-content #val-persen { color: var(--lime) !important; font-size: 2rem; }
+  #main-content > .grid .bg-slate-100 { background: #ffffff24 !important; }
+  #main-content #progress-bar { background: var(--lime); }
+
+  /* 5. Tab: segmented control, menempel saat di-scroll */
+  #main-content > .glass-card.overflow-x-auto {
+    position: sticky; top: 0; z-index: 20; display: flex; gap: 4px;
+    padding: 6px; margin-bottom: 12px; border-radius: 14px; scrollbar-width: none;
+  }
+  #main-content .tab-btn { margin: 0; padding: 9px 14px; border: 0; border-radius: 10px; color: var(--muted) !important; }
+  #main-content .tab-btn:hover { background: var(--soft); }
+  #main-content .tab-btn.border-secondary { background: var(--soft); color: var(--accent) !important; }
+
+  /* 6. Panel, form, tombol, header tabel */
+  #main-content > .glass-card.rounded-b-2xl { border-radius: 16px; padding: clamp(14px, 3vw, 28px); }
+  #main-content select, #main-content input[type="text"] {
+    background-color: var(--card); color: var(--text); border-color: var(--line); border-radius: 10px; box-shadow: none;
+  }
+  #main-content button.bg-blue-600 { background: var(--ink); color: #fff; box-shadow: none; }
+  #main-content .bg-blue-200 { background-color: var(--soft) !important; }
+
+  /* 7. Ponsel */
+  @media (max-width: 640px) {
+    body > nav > div, body > div { padding-left: 14px; padding-right: 14px; }
+    #main-content > .flex.justify-between { flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+    #main-content > .grid > .glass-card { padding: 16px; }
+    #tab-komparasi select, #tab-tabel select, #tab-tabel button { width: 100%; justify-content: center; }
+    #tab-tabel .flex.gap-3 { flex-direction: column; width: 100%; }
+  }
+}
