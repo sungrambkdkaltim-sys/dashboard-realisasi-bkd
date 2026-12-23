@@ -23,8 +23,7 @@ Dashboard web untuk memantau realisasi anggaran Badan Kepegawaian Daerah (BKD) P
 
 **Landing page (`index.html`)**
 - Ringkasan angka terbaru, grafik tren bulanan, serapan per bidang, dan kewenangan PA/KPA.
-- Otomatis memakai tahun kalender; bila realisasinya belum diinput (mis. awal Januari), memakai tahun sebelumnya.
-- Semua tautan ke dashboard membawa tahun yang sedang ditampilkan.
+- Menampilkan data tahun 2026 (`TAHUN` di `landing.js`); belum berganti otomatis mengikuti tahun kalender.
 - Bila gagal memuat data, angka bawaan HTML tetap tampil.
 
 **Dashboard: Ringkasan Eksekutif**
@@ -52,6 +51,7 @@ Dashboard web untuk memantau realisasi anggaran Badan Kepegawaian Daerah (BKD) P
 
 **Antarmuka**
 - Responsif, dengan mode gelap/terang.
+- Panel **Tampilan** (ikon palet di navbar): mode gelap dan 10 template warna. Landing page mengikuti warna yang dipilih. Template warna dashboard berlaku saat mode terang; warna grafik tidak ikut berubah.
 - Klik titik atau batang grafik untuk membuka rincian bulan tersebut.
 - Tautan langsung ke tampilan tertentu: `dashboard.html?tahun=2027&tab=tabel&bulan=Januari`.
 - Hasil pencarian tetap menampilkan baris Program/Kegiatan/Sub Kegiatan sebagai konteks, dengan subtotal dihitung ulang.
@@ -70,7 +70,7 @@ flowchart LR
 | Frontend | HTML, JavaScript, Tailwind CSS (CDN) |
 | Grafik | Chart.js |
 | Ekspor Excel | ExcelJS (LRA bulanan berformat), SheetJS (per PPTK) |
-| Ikon dan font | Font Awesome, Outfit dan Inter (Google Fonts) |
+| Ikon dan font | Font Awesome, Plus Jakarta Sans dan Space Grotesk (Google Fonts) |
 | Backend | Google Apps Script (`Code.gs`) |
 | Basis data | Google Sheets |
 | Hosting | GitHub Pages |
@@ -94,6 +94,11 @@ Tidak ada proses build.
 ├── dashboard.html    # Dashboard (tampilan dan logika)
 ├── shared.js         # Logika bersama: SCRIPT_URL, parser, pemetaan PA/KPA/PPTK/Bidang
 ├── perbandingan.js   # Tab Perbandingan antar tahun
+├── theme.css         # Gaya dashboard (tidak memengaruhi cetak)
+├── tema.js           # Daftar template warna (dipakai dashboard dan landing page)
+├── theme-panel.js    # Panel Tampilan di dashboard
+├── landing-theme.js  # Penerapan warna pilihan di landing page
+├── assets/           # Foto untuk landing page
 ├── logo-bkd.png      # Gambar pratinjau saat tautan dibagikan
 ├── logo-header.png   # Logo navbar dan footer landing page
 └── README.md
@@ -248,6 +253,8 @@ Lalu buka `http://localhost:8000`.
 
 **Mengubah pemetaan:** ubah `WEWENANG`, `PPTK`, dan `KETERANGAN_WEWENANG` di `shared.js`. Untuk struktur baru, tambahkan versi baru (mis. `v2028`) dan sesuaikan `versiPemetaan`; jangan mengubah versi lama agar data tahun lampau tetap benar. Pemetaan Bidang ada di `classifyBidang`.
 
+**Menambah template warna:** tambahkan satu baris di `TEMA` pada `tema.js`, dengan urutan nama, keterangan, warna navbar, aksen, latar lembut, dan warna sorot.
+
 **Memperbarui backend:** gunakan **Deploy → Manage deployments → Edit → New version** agar URL tidak berubah.
 
 ## Keamanan
@@ -260,11 +267,12 @@ Lalu buka `http://localhost:8000`.
 
 - Data diinput manual, jadi akurasinya bergantung pada proses input. Ini bukan data real-time dari SIPD.
 - Bila kolom `Realisasi PA/KPA` kosong, grafik PA/KPA menampilkan nol (tidak ada data simulasi).
-- Awal tahun, sebelum realisasi diinput, dashboard menampilkan nol; landing page memakai tahun sebelumnya sampai realisasi terisi.
+- Awal tahun, sebelum realisasi diinput, dashboard menampilkan nol; landing page tetap menampilkan tahun yang tertulis di `landing.js`.
 - Prognosis hanya tersedia untuk tahun di `TAHUN_PROGNOSIS`; 2027 menunggu prognosis pertengahan tahun.
 - Auto-refresh hanya memperbarui ringkasan dan grafik utama.
 - Unduhan Excel LRA berisi seluruh data bulan, bukan hasil pencarian.
 - Pemetaan wewenang ditulis langsung di kode (`shared.js`).
+- Pilihan tampilan tersimpan di browser masing-masing (`localStorage`), tidak tersinkron antar perangkat. Template warna memakai `color-mix()` di landing page, sehingga memerlukan browser versi baru.
 - Pustaka dimuat dari CDN, sehingga memerlukan koneksi internet.
 
 ## Pemecahan Masalah
