@@ -136,6 +136,8 @@
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
     </style>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="theme.css">
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
@@ -667,7 +669,7 @@
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;");
 
-        Chart.defaults.font.family = "'Outfit', sans-serif";
+        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
 
         // FIX E: mode gelap/terang dasar. Preferensi disimpan di localStorage (situs statis
         // biasa, bukan Claude Artifact, jadi localStorage aman dipakai di sini) — kalau belum
@@ -1588,10 +1590,15 @@
 
             mainChartInstances.trend = new Chart(document.getElementById('trendChart'), { type: 'line', data: { labels, datasets: [{ data: rp, borderColor: '#3b82f6', backgroundColor: gr, fill: true, tension: 0.4 }] }, options: withDrilldown(opts, labels) });
             mainChartInstances.bar = new Chart(document.getElementById('barChart'), { type: 'bar', data: { labels, datasets: [{ data: persen, backgroundColor: '#10b981', borderRadius: 4 }] }, options: withDrilldown(opts, labels) });
-            mainChartInstances.sCurve = new Chart(document.getElementById('sCurveChart'), { type: 'line', data: { labels, datasets: [{ data: target, borderColor: '#9ca3af', borderDash: [5,5] }, { data: aktual, borderColor: '#10b981', fill: true }] }, options: withDrilldown(opts, labels) });
+            // Legenda hanya untuk grafik multi-dataset
+            const withLegend = { ...opts, plugins: { legend: { display: true, position: 'bottom' } } };
+            mainChartInstances.sCurve = new Chart(document.getElementById('sCurveChart'), { type: 'line', data: { labels, datasets: [{ label: 'Target', data: target, borderColor: '#9ca3af', borderDash: [5,5] }, { label: 'Realisasi', data: aktual, borderColor: '#10b981' }] }, options: withDrilldown(withLegend, labels) });
             // FIX J: unitChart (Realisasi per Unit) sekarang chart per-Bidang untuk 1 bulan,
             // dimuat terpisah lewat loadKomparasiBidang() — bukan lagi bagian dari batch ini.
-            mainChartInstances.paKpa = new Chart(document.getElementById('paKpaChart'), { type: 'bar', data: { labels, datasets: [{ data: pa, backgroundColor: '#6366f1' }, { data: k1, backgroundColor: '#14b8a6' }, { data: k2, backgroundColor: '#ec4899' }, { data: k3, backgroundColor: '#f59e0b' }] }, options: withDrilldown({ ...opts, scales: { x: { stacked: false }, y: { stacked: false } } }, labels) });
+            const paKpaSets = [['PA', pa, '#6366f1'], ['KPA 1', k1, '#14b8a6'], ['KPA 2', k2, '#ec4899'], ['KPA 3', k3, '#f59e0b']]
+                .slice(0, versiPemetaan(currentTahun) === 'v2027' ? 3 : 4) // 2027 tanpa KPA 3
+                .map(([label, data, backgroundColor]) => ({ label, data, backgroundColor }));
+            mainChartInstances.paKpa = new Chart(document.getElementById('paKpaChart'), { type: 'bar', data: { labels, datasets: paKpaSets }, options: withDrilldown(withLegend, labels) });
         }
 
         // FIX J: klasifikasi Bidang per baris detail — perluasan dari klasifikasi PA/KPA yang sudah
@@ -1890,5 +1897,7 @@ function renderPrognosisDetail() {
         })();
     </script>
     <script src="perbandingan.js"></script>
+    <script src="tema.js"></script>
+    <script src="theme-panel.js"></script>
 </body>
 </html>
