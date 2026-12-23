@@ -73,3 +73,22 @@
     #tab-tabel .flex.gap-3 { flex-direction: column; width: 100%; }
   }
 }
+
+@media screen {
+  /* 8. Pakai lebar layar (maks. 1800px agar tetap nyaman di monitor lebar) */
+  body > nav > .max-w-7xl, body > div.max-w-7xl { max-width: 1800px; }
+  #main-content .tab-content > [class*="max-w-"] { max-width: none; }
+  #tahun-label { margin-left: .35em; }
+
+  /* 9. Header kolom tetap terlihat: tabel di-scroll di dalam kotaknya sendiri */
+  #table-container, #tab-perbandingan .overflow-auto { overflow: auto; max-height: calc(100dvh - 24px) !important; }
+  #detailTable, #tab-perbandingan table { border-collapse: separate; border-spacing: 0; }
+  #tabel-head tr:last-child th, #cmp-head th { position: sticky; top: 0; z-index: 5; background: var(--soft); color: var(--text); }
+  /* Di tab bertabel panjang, menu tab tidak menempel supaya tidak menutupi header */
+  #main-content:has(#tab-tabel:not(.hidden), #tab-perbandingan:not(.hidden)) > .glass-card.overflow-x-auto { position: static; }
+}
+/* Cegah garis ganda akibat border-collapse: separate */
+@media screen {
+  #detailTable :is(td, th), #tab-perbandingan table :is(td, th) { border-width: 0 1px 1px 0; }
+  #detailTable :is(td, th):first-child, #tab-perbandingan table :is(td, th):first-child { border-left-width: 1px; }
+}
